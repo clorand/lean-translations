@@ -1,0 +1,21 @@
+name = "lean-translations"
+version = "0.1.0"
+keywords = ["math"]
+defaultTargets = ["LeanTranslations", "Niven1947"]
+
+[leanOptions]
+pp.unicode.fun = true # pretty-prints `fun a ↦ b`
+relaxedAutoImplicit = false
+weak.linter.mathlibStandardSet = true
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0-rc2"
+
+[[lean_lib]]
+name = "LeanTranslations"
+
+[[lean_lib]]
+name = "Niven1947"

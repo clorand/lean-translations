@@ -1,0 +1,64 @@
+import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.NumberTheory.Real.Irrational
+
+/-!
+# Niven's 1947 proof that π is irrational
+
+A translation of Ivan Niven's one-page proof, "A simple proof that π is
+irrational", Bull. Amer. Math. Soc. **53** (1947), 509.
+
+Assume `π = a / b` with positive integers `a`, `b`, and follow the paper:
+
+1. `niven_f` — the auxiliary polynomial `f(x) = xⁿ(a − b x)ⁿ / n!`
+2. `niven_F` — the auxiliary function `F(x) = Σₖ (−1)ᵏ f⁽²ᵏ⁾(x)`
+3. `niven_integral_eq` — `∫₀^π f(x) sin x dx = F(π) + F(0)`
+4. `niven_F_add_int` — `F(π) + F(0)` is an integer
+5. `niven_integral_bounds` — `0 < ∫₀^π f(x) sin x dx < πⁿ aⁿ / n!`
+
+Together these contradict `π = a / b` for `n` large, since the integral is
+then a positive integer smaller than 1. The roadmap below is stated as
+`sorry`-ed lemmas; `niven_pi_irrational` is the final theorem.
+-/
+
+open Real
+
+noncomputable section
+
+/-- **Step 1.** Niven's auxiliary polynomial, for a putative `π = a / b`:
+`f(x) = x ^ n * (a - b * x) ^ n / n!`. -/
+def niven_f (a b : ℤ) (n : ℕ) (x : ℝ) : ℝ :=
+  x ^ n * ((a : ℝ) - (b : ℝ) * x) ^ n / (n.factorial : ℝ)
+
+/-- **Step 2.** Niven's auxiliary function:
+`F(x) = Σ_{k = 0}^n (−1)^k f⁽²ᵏ⁾(x)`. -/
+def niven_F (a b : ℤ) (n : ℕ) (x : ℝ) : ℝ :=
+  ∑ k ∈ Finset.range (n + 1), (-1 : ℝ) ^ k * iteratedDeriv (2 * k) (niven_f a b n) x
+
+/-- **Step 3.** The key identity `∫₀^π f(x) sin x dx = F(π) + F(0)`, because
+`d/dx [F'(x) sin x − F(x) cos x] = (F''(x) + F(x)) sin x = f(x) sin x`. -/
+theorem niven_integral_eq (a b : ℤ) (n : ℕ) :
+    ∫ x in (0 : ℝ)..Real.pi, niven_f a b n x * sin x
+      = niven_F a b n Real.pi + niven_F a b n 0 := by
+  sorry
+
+/-- **Step 4.** `F(π) + F(0)` is an integer: each `f⁽ᵏ⁾(0)` and `f⁽ᵏ⁾(π)` is an
+integer, since the `n!` in the denominator of `f` cancels against the
+derivatives. -/
+theorem niven_F_add_int (a b : ℤ) (n : ℕ) :
+    ∃ m : ℤ, niven_F a b n Real.pi + niven_F a b n 0 = (m : ℝ) := by
+  sorry
+
+/-- **Step 5.** The integral is strictly positive and bounded above:
+`0 < ∫₀^π f(x) sin x dx < πⁿ aⁿ / n!`. -/
+theorem niven_integral_bounds (a b : ℤ) (n : ℕ) (ha : 0 < a) (hb : 0 < b)
+    (hπ : (a : ℝ) = (b : ℝ) * Real.pi) (hn : 0 < n) :
+    0 < ∫ x in (0 : ℝ)..Real.pi, niven_f a b n x * sin x ∧
+      ∫ x in (0 : ℝ)..Real.pi, niven_f a b n x * sin x
+        < (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ) := by
+  sorry
+
+/-- **Niven's theorem (1947).** π is irrational. -/
+theorem niven_pi_irrational : Irrational Real.pi := by
+  sorry
