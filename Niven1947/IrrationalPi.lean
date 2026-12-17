@@ -89,4 +89,13 @@ theorem niven_integral_small (a : ℤ) (ha : 0 < a) :
 
 /-- **Niven's theorem (1947).** π is irrational. -/
 theorem niven_pi_irrational : Irrational Real.pi := by
-  sorry
+  by_contra h
+  obtain ⟨a, b, ha, hb, hπ⟩ := h
+  obtain ⟨n, hnpos, hsmall⟩ := niven_integral_small a ha
+  have hint := niven_integral_bounds a b n ha hb hπ hnpos
+  have ⟨hintpos, hintub⟩ := hint
+  have ⟨m, hintint⟩ := niven_F_add_int a b n hπ
+  rw [hintint] at hintpos hintub
+  have hcontradiction : 0 < (m : ℝ) ∧ (m : ℝ) < 1 := ⟨hintpos, hintub.trans hsmall⟩
+  have hcontradiction' : (0 : ℝ) < (m : ℝ) ∧ (m : ℝ) < 1 := hcontradiction
+  have hcontradiction'' : (0 : ℝ) < (m :ℝ) ∧ (m : ℝ) < 1 := hcontradiction'
