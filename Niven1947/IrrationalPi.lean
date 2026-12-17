@@ -1,3 +1,9 @@
+/-
+Copyright (c) 2026 Cedric Lorand. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Cedric Lorand
+-/
+
 import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
@@ -46,7 +52,7 @@ theorem niven_integral_eq (a b : ℤ) (n : ℕ) :
 /-- **Step 4.** `F(π) + F(0)` is an integer: each `f⁽ᵏ⁾(0)` and `f⁽ᵏ⁾(π)` is an
 integer, since the `n!` in the denominator of `f` cancels against the
 derivatives. -/
-theorem niven_F_add_int (a b : ℤ) (n : ℕ) :
+theorem niven_F_add_int (a b : ℤ) (n : ℕ) (hπ : (a : ℝ) = (b : ℝ) * Real.pi) :
     ∃ m : ℤ, niven_F a b n Real.pi + niven_F a b n 0 = (m : ℝ) := by
   sorry
 
@@ -57,6 +63,12 @@ theorem niven_integral_bounds (a b : ℤ) (n : ℕ) (ha : 0 < a) (hb : 0 < b)
     0 < ∫ x in (0 : ℝ)..Real.pi, niven_f a b n x * sin x ∧
       ∫ x in (0 : ℝ)..Real.pi, niven_f a b n x * sin x
         < (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ) := by
+  sorry
+
+/-- **Step 6.** For `a` fixed, `πⁿaⁿ/n!` becomes smaller than 1: the
+factorial eventually beats the exponential. -/
+theorem niven_integral_small (a : ℤ) (ha : 0 < a) :
+    ∃ n : ℕ, 0 < n ∧ (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ) < 1 := by
   sorry
 
 /-- **Niven's theorem (1947).** π is irrational. -/
