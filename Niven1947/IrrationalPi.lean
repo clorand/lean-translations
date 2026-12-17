@@ -30,6 +30,8 @@ then a positive integer smaller than 1. The roadmap below is stated as
 
 open Real
 
+open Real Filter
+
 noncomputable section
 
 /-- **Step 1.** Niven's auxiliary polynomial, for a putative `π = a / b`:
@@ -65,11 +67,25 @@ theorem niven_integral_bounds (a b : ℤ) (n : ℕ) (ha : 0 < a) (hb : 0 < b)
         < (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ) := by
   sorry
 
+#check @Real.summable_pow_div_factorial
+
 /-- **Step 6.** For `a` fixed, `πⁿaⁿ/n!` becomes smaller than 1: the
 factorial eventually beats the exponential. -/
 theorem niven_integral_small (a : ℤ) (ha : 0 < a) :
     ∃ n : ℕ, 0 < n ∧ (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ) < 1 := by
-  sorry
+  have hsum : Summable (fun n => (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ)) :=
+    Real.summable_pow_div_factorial _
+  have hlim : Tendsto (fun n => (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ))
+      Filter.atTop (nhds 0) :=
+    hsum.tendsto_atTop_zero
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hlim 1 (by norm_num : (0 : ℝ) < 1)
+  have hx : 0 < Real.pi * (a : ℝ) := by
+    have hapos : (0 : ℝ) < (a : ℝ) := by exact_mod_cast ha
+    exact mul_pos Real.pi_pos hapos
+  refine ⟨N + 1, Nat.succ_pos N, ?_⟩
+  have h1 := hN (N + 1) (by omega)
+  simp only [Real.dist_eq, sub_zero, abs_lt] at h1
+  exact h1.2
 
 /-- **Niven's theorem (1947).** π is irrational. -/
 theorem niven_pi_irrational : Irrational Real.pi := by
