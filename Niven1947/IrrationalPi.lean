@@ -22,6 +22,8 @@ Assume `π = a / b` with positive integers `a`, `b`, and follow the paper:
 3. `niven_integral_eq` — `∫₀^π f(x) sin x dx = F(π) + F(0)`
 4. `niven_F_add_int` — `F(π) + F(0)` is an integer
 5. `niven_integral_bounds` — `0 < ∫₀^π f(x) sin x dx < πⁿ aⁿ / n!`
+6. `niven_integral_small` — for `a` fixed, `πⁿ aⁿ / n!` becomes smaller than 1 for large `n`.
+
 
 Together these contradict `π = a / b` for `n` large, since the integral is
 then a positive integer smaller than 1. The roadmap below is stated as
@@ -67,7 +69,6 @@ theorem niven_integral_bounds (a b : ℤ) (n : ℕ) (ha : 0 < a) (hb : 0 < b)
         < (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ) := by
   sorry
 
-#check @Real.summable_pow_div_factorial
 
 /-- **Step 6.** For `a` fixed, `πⁿaⁿ/n!` becomes smaller than 1: the
 factorial eventually beats the exponential. -/
@@ -90,12 +91,33 @@ theorem niven_integral_small (a : ℤ) (ha : 0 < a) :
 /-- **Niven's theorem (1947).** π is irrational. -/
 theorem niven_pi_irrational : Irrational Real.pi := by
   by_contra h
-  obtain ⟨a, b, ha, hb, hπ⟩ := h
+  unfold Irrational at h
+  push Not at h
+  obtain ⟨q, hq⟩ := h
+  have hqpos : 0 < (q : ℝ) := by rw [hq]; exact Real.pi_pos
+  set a : ℤ := q.num with ha'
+  set b : ℤ := (q.den : ℤ) with hb'
+  have hb : 0 < b := by
+    rw [hb']
+    exact_mod_cast Rat.den_pos q
+  have hq' : 0 < q := Rat.cast_pos.mp hqpos
+  have ha : 0 < a := by
+    rw [ha']
+    exact Rat.num_pos.mpr hq'
+  have hqnd : (q : ℝ) = (q.num : ℝ) / (q.den : ℝ) := by
+    exact_mod_cast (Rat.num_div_den q).symm
+  have hπ : (a : ℝ) = (b : ℝ) * Real.pi := by
+    rw [ha', hb']
+    rw [ ← hq]
+    rw [hqnd]
+    push_cast
+    field_simp
   obtain ⟨n, hnpos, hsmall⟩ := niven_integral_small a ha
-  have hint := niven_integral_bounds a b n ha hb hπ hnpos
-  have ⟨hintpos, hintub⟩ := hint
-  have ⟨m, hintint⟩ := niven_F_add_int a b n hπ
+  have ⟨hintpos, hintub⟩ := niven_integral_bounds a b n ha hb hπ hnpos
+  obtain ⟨m, hintint⟩ := niven_F_add_int a b n hπ
+  rw [niven_integral_eq a b n] at hintpos hintub
   rw [hintint] at hintpos hintub
-  have hcontradiction : 0 < (m : ℝ) ∧ (m : ℝ) < 1 := ⟨hintpos, hintub.trans hsmall⟩
-  have hcontradiction' : (0 : ℝ) < (m : ℝ) ∧ (m : ℝ) < 1 := hcontradiction
-  have hcontradiction'' : (0 : ℝ) < (m :ℝ) ∧ (m : ℝ) < 1 := hcontradiction'
+  have h1 : (m : ℝ) < 1 := hintub.trans hsmall
+  have h2 : (m : ℤ) < 1 := by exact_mod_cast h1
+  have h4 : (0 : ℤ) < m := by exact_mod_cast hintpos
+  omega
