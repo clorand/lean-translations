@@ -54,6 +54,40 @@ theorem niven_integral_eq (a b : ℤ) (n : ℕ) :
       = niven_F a b n Real.pi + niven_F a b n 0 := by
   sorry
 
+#check @add_pow
+#check @mul_pow
+#check @iteratedDeriv
+#check @iteratedDeriv_zero
+#check @iteratedDeriv_succ
+
+/-- **Step 4a.** Binomial expansion of `f`. -/
+private theorem niven_f_eq_sum (a b : ℤ) (n : ℕ) (x : ℝ) :
+    niven_f a b n x = ∑ j ∈ Finset.range (n + 1),
+      (n.choose j : ℝ) * (a : ℝ) ^ (n - j) * (-(b : ℝ)) ^ j * x ^ (n + j)
+      / (n.factorial : ℝ) := by
+  have h1 : ((a : ℝ) - (b : ℝ) * x) ^ n
+      = ∑ j ∈ Finset.range (n + 1),
+          (-(b : ℝ) * x) ^ j * (a : ℝ) ^ (n - j) * (n.choose j : ℝ) := by
+    have h2 : ((a : ℝ) - (b : ℝ) * x) = (-(b : ℝ) * x) + (a : ℝ) := by ring
+    rw [h2]
+    exact add_pow _ _ n
+  simp only [niven_f, h1, mul_pow]
+  rw [Finset.mul_sum, Finset.sum_div]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  field_simp
+  ring
+
+/-- **Step 4b.** Every `f⁽ᵏ⁾(0)` is an integer. -/
+private theorem niven_iteratedDeriv_zero_is_int (a b : ℤ) (n k : ℕ) :
+    ∃ m : ℤ, iteratedDeriv k (niven_f a b n) 0 = (m : ℝ) := by
+  sorry
+
+/-- **Step 4c.** Symmetry: `f⁽ᵏ⁾(π) = (−1)ᵏ f⁽ᵏ⁾(0)`. -/
+private theorem niven_iteratedDeriv_pi (a b : ℤ) (n k : ℕ)
+    (hπ : (a : ℝ) = (b : ℝ) * Real.pi) :
+    ∃ m : ℤ, iteratedDeriv k (niven_f a b n) Real.pi = (m : ℝ) := by
+  sorry
+
 /-- **Step 4.** `F(π) + F(0)` is an integer: each `f⁽ᵏ⁾(0)` and `f⁽ᵏ⁾(π)` is an
 integer, since the `n!` in the denominator of `f` cancels against the
 derivatives. -/
