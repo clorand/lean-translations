@@ -29,11 +29,11 @@ Assume `π = a / b` with positive integers `a`, `b`, and follow the paper:
    Step 4 is decomposed into parts, proved in this order:
    - 4.1 `niven_f_eq_sum` — binomial expansion of `f` ✔
    - 4.2 `iteratedDeriv_pow_apply` — `k`-th derivative of a monomial
-     (the falling factorial, `m! / (m − k)!` as `C(m,k) · k!`)
+     (the falling factorial, `m! / (m − k)!` as `C(m,k) · k!`) ✔
    - 4.3 `iteratedDeriv_sum_apply` — iterated differentiation
-     distributes over the finite sum
-   - 4.4  `niven_iteratedDeriv_zero_is_int` — `f⁽ᵏ⁾(0)` is an integer
-   - 4.5  `niven_iteratedDeriv_pi` — `f⁽ᵏ⁾(π)` is an integer
+     distributes over the finite sum  ✔
+   - 4.4 `niven_iteratedDeriv_zero_is_int` — `f⁽ᵏ⁾(0)` is an integer
+   - 4.5 `niven_iteratedDeriv_pi` — `f⁽ᵏ⁾(π)` is an integer
 5. `niven_integral_bounds` — `0 < ∫₀^π f(x) sin x dx < πⁿ aⁿ / n!`
 6. `niven_integral_small` — for `a` fixed, `πⁿ aⁿ / n!` becomes smaller
    than 1 for large `n` ✔
@@ -152,10 +152,54 @@ private theorem iteratedDeriv_pow_apply (k m : ℕ) : ∀ x : ℝ,
         rw [hfun, ite_eq_right (show ¬ m + 1 ≤ m by omega)]
         exact deriv_const x _
 
-/-- **4.3** `iteratedDeriv_sum_apply` — iterated differentiation  distributes over the finite sum -/
-private theorem niven_iteratedDeriv_pi (a b : ℤ) (n k : ℕ)
-  (hπ : (a : ℝ) = (b : ℝ) * Real.pi) : ∃ m : ℤ, iteratedDeriv k (niven_f a b n) Real.pi = (m : ℝ)
-  := by sorry
+/-- **Part 4.2 rider.** Iterated derivatives of monomials are differentiable
+everywhere — a corollary of the closed form in 4.2, not an induction. -/
+private theorem differentiable_iteratedDeriv_pow (k m : ℕ) (x : ℝ) :
+    DifferentiableAt ℝ (fun z => iteratedDeriv k (fun y : ℝ => y ^ m) z) x := by
+  have hfun : (fun z => iteratedDeriv k (fun y : ℝ => y ^ m) z)
+      = fun z => if k ≤ m then (m.choose k * k.factorial : ℝ) * z ^ (m - k) else 0 := by
+    funext z
+    exact iteratedDeriv_pow_apply k m z
+  rw [hfun]
+  by_cases hk : k ≤ m
+  · simp only [ite_eq_left hk]
+    exact (((hasDerivAt_id x).differentiableAt).pow (m - k)).const_mul _
+  · simp only [ite_eq_right (show ¬ k ≤ m by omega)]
+    exact (differentiable_const 0).differentiableAt
+
+
+#check @deriv_sum
+#check @deriv_add
+#check @DifferentiableAt.pow
+#check @DifferentiableAt.mul_const
+
+#check @DifferentiableAt.const_mul   -- coefficient · function, differentiability
+#check @differentiable_const          -- or @differentiableAt_const, pick what resolves
+#check @deriv_const_mul               -- deriv (fun y => c * f y) x = c * deriv f x
+
+/-- **Part 4.3.** Iterated differentiation distributes over the finite sum. -/
+private theorem iteratedDeriv_sum_apply (k n : ℕ) (c : ℕ → ℝ) : ∀ x : ℝ,
+    iteratedDeriv k (fun y => ∑ j ∈ Finset.range (n + 1), c j * y ^ (n + j)) x
+      = ∑ j ∈ Finset.range (n + 1), c j * iteratedDeriv k (fun y => y ^ (n + j)) x := by
+  induction k with
+  | zero =>
+    intro x
+    simp [iteratedDeriv_zero]
+  | succ k ih =>
+    intro x
+    rw [iteratedDeriv_succ]
+    have hfun : iteratedDeriv k (fun y => ∑ j ∈ Finset.range (n + 1), c j * y ^ (n + j))
+        = ∑ j ∈ Finset.range (n + 1),
+            (fun z : ℝ => c j * iteratedDeriv k (fun y : ℝ => y ^ (n + j)) z) := by
+      funext z
+      simp only [Finset.sum_apply]
+      exact ih z
+    rw [hfun]
+    rw [deriv_sum (fun j _ =>
+      (differentiable_iteratedDeriv_pow k (n + j) x).const_mul _)]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [iteratedDeriv_succ]
+    exact deriv_const_mul (c j) (differentiable_iteratedDeriv_pow k (n + j) x)
 
 /-- **4.4** `niven_iteratedDeriv_zero_is_int` — `f⁽ᵏ⁾(0)` is an integer
 
