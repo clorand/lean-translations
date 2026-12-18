@@ -9,8 +9,12 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Topology.Algebra.Order.Floor
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
+
 # Niven's 1947 proof that π is irrational
 
 A translation of Ivan Niven's one-page proof, "A simple proof that π is
@@ -21,14 +25,30 @@ Assume `π = a / b` with positive integers `a`, `b`, and follow the paper:
 1. `niven_f` — the auxiliary polynomial `f(x) = xⁿ(a − b x)ⁿ / n!`
 2. `niven_F` — the auxiliary function `F(x) = Σₖ (−1)ᵏ f⁽²ᵏ⁾(x)`
 3. `niven_integral_eq` — `∫₀^π f(x) sin x dx = F(π) + F(0)`
-4. `niven_F_add_int` — `F(π) + F(0)` is an integer
+4. `niven_F_add_int` — `F(π) + F(0)` is an integer.
+   Step 4 is decomposed into parts, proved in this order:
+   - 4.1 `niven_f_eq_sum` — binomial expansion of `f` ✔
+   - 4.2 `iteratedDeriv_pow_apply` — `k`-th derivative of a monomial
+     (the falling factorial, `m! / (m − k)!` as `C(m,k) · k!`)
+   - 4.3 `iteratedDeriv_sum_apply` — iterated differentiation
+     distributes over the finite sum
+   - 4.4  `niven_iteratedDeriv_zero_is_int` — `f⁽ᵏ⁾(0)` is an integer
+   - 4.5  `niven_iteratedDeriv_pi` — `f⁽ᵏ⁾(π)` is an integer
 5. `niven_integral_bounds` — `0 < ∫₀^π f(x) sin x dx < πⁿ aⁿ / n!`
-6. `niven_integral_small` — for `a` fixed, `πⁿ aⁿ / n!` becomes smaller than 1 for large `n`.
-
+6. `niven_integral_small` — for `a` fixed, `πⁿ aⁿ / n!` becomes smaller
+   than 1 for large `n` ✔
 
 Together these contradict `π = a / b` for `n` large, since the integral is
-then a positive integer smaller than 1. The roadmap below is stated as
-`sorry`-ed lemmas; `niven_pi_irrational` is the final theorem.
+then a positive integer smaller than 1. The roadmap is stated as
+`sorry`-ed lemmas; `niven_pi_irrational` is the final theorem, already
+assembled from the steps.
+
+## Status (updated Dec 18, 2026)
+
+- Steps 1, 2, 6: done (6 via `FloorSemiring.tendsto_pow_div_factorial_atTop`).
+- Step 4: parts 4.1 done, 4.2 in progress, 4.3 and 4b/4c to do.
+- Steps 3, 5: untouched.
+- `niven_pi_irrational`: assembled, rests on the remaining `sorry`s.
 -/
 
 open Real
@@ -54,13 +74,8 @@ theorem niven_integral_eq (a b : ℤ) (n : ℕ) :
       = niven_F a b n Real.pi + niven_F a b n 0 := by
   sorry
 
-#check @add_pow
-#check @mul_pow
-#check @iteratedDeriv
-#check @iteratedDeriv_zero
-#check @iteratedDeriv_succ
 
-/-- **Step 4a.** Binomial expansion of `f`. -/
+/-- **4.1** `niven_f_eq_sum` — binomial expansion of `f` -/
 private theorem niven_f_eq_sum (a b : ℤ) (n : ℕ) (x : ℝ) :
     niven_f a b n x = ∑ j ∈ Finset.range (n + 1),
       (n.choose j : ℝ) * (a : ℝ) ^ (n - j) * (-(b : ℝ)) ^ j * x ^ (n + j)
@@ -77,18 +92,76 @@ private theorem niven_f_eq_sum (a b : ℤ) (n : ℕ) (x : ℝ) :
   field_simp
   ring
 
-/-- **Step 4b.** Every `f⁽ᵏ⁾(0)` is an integer. -/
-private theorem niven_iteratedDeriv_zero_is_int (a b : ℤ) (n k : ℕ) :
-    ∃ m : ℤ, iteratedDeriv k (niven_f a b n) 0 = (m : ℝ) := by
-  sorry
+/-- **Part 4.2.** The `k`-th derivative of a monomial `x ^ m` is the falling
+factorial `m! / (m - k)!`, written `C(m, k) * k!`, times `x ^ (m - k)`. -/
+private theorem iteratedDeriv_pow_apply (k m : ℕ) : ∀ x : ℝ,
+    iteratedDeriv k (fun y : ℝ => y ^ m) x =
+      if k ≤ m then (m.choose k * k.factorial : ℝ) * x ^ (m - k) else 0 := by
+  induction k with
+  | zero =>
+    intro x
+    simp [iteratedDeriv_zero]
+  | succ k ih =>
+    intro x
+    rw [iteratedDeriv_succ]
+    by_cases hk : k + 1 ≤ m
+    · -- main branch: one more derivative of the falling factorial
+      have hkm : k ≤ m := by omega
+      have hfun : iteratedDeriv k (fun y : ℝ => y ^ m)
+          = fun z : ℝ => (m.choose k * k.factorial : ℝ) * z ^ (m - k) := by
+        funext z
+        rw [ih z]
+        simp only [ite_eq_left hkm]
+      rw [hfun]
+      have hp : HasDerivAt (fun z : ℝ => z ^ (m - k))
+          (((m - k : ℕ) : ℝ) * x ^ (m - k - 1) * 1) x := (hasDerivAt_id x).pow (m - k)
+      have hc : HasDerivAt (fun z : ℝ => (m.choose k * k.factorial : ℝ) * z ^ (m - k))
+          (0 * x ^ (m - k) + (m.choose k * k.factorial : ℝ) *
+            (((m - k : ℕ) : ℝ) * x ^ (m - k - 1) * 1)) x := (hasDerivAt_const x _).mul hp
+      rw [hc.deriv, ite_eq_left hk,
+        show m - (k + 1) = m - k - 1 from by omega]
+      -- coefficient bookkeeping: C(m,k) · k! · (m−k) = C(m,k+1) · (k+1)!
+      have hbin : ((m - k : ℕ) : ℝ) * (m.choose k : ℝ)
+          = ((k + 1 : ℕ) : ℝ) * (m.choose (k + 1) : ℝ) := by
+        have h' : ((m - k) * m.choose k : ℕ) = ((k + 1) * m.choose (k + 1) : ℕ) := by
+          rw [Nat.mul_comm (m - k) (m.choose k),
+              Nat.mul_comm (k + 1) (m.choose (k + 1))]
+          exact (Nat.choose_succ_right_eq m k).symm
+        exact_mod_cast h'
+      rw [Nat.factorial_succ]
+      simp only [Nat.cast_mul]
+      linear_combination (k.factorial : ℝ) * x ^ (m - k - 1) * hbin
+    · -- terminal branches: `m ≤ k`, nothing left to differentiate
+      rcases Nat.lt_or_eq_of_le (by omega : m ≤ k) with hm | hm
+      · -- `m < k`: the derivative is already identically zero
+        have hfun : iteratedDeriv k (fun y : ℝ => y ^ m)
+            = fun _ : ℝ => (0 : ℝ) := by
+          funext z
+          rw [ih z]
+          simp only [ite_eq_right (show ¬ k ≤ m by omega)]
+        rw [hfun, ite_eq_right (show ¬ k + 1 ≤ m by omega)]
+        exact deriv_const x 0
+      · -- `m = k`: the derivative is the constant `m!`
+        subst hm
+        have hfun : iteratedDeriv m (fun y : ℝ => y ^ m)
+            = fun _ : ℝ => (m.factorial : ℝ) := by
+          funext z
+          rw [ih z]
+          simp only [ite_eq_left (le_refl m), Nat.choose_self]
+          simp
+        rw [hfun, ite_eq_right (show ¬ m + 1 ≤ m by omega)]
+        exact deriv_const x _
 
-/-- **Step 4c.** Symmetry: `f⁽ᵏ⁾(π) = (−1)ᵏ f⁽ᵏ⁾(0)`. -/
+/-- **4.3** `iteratedDeriv_sum_apply` — iterated differentiation  distributes over the finite sum -/
 private theorem niven_iteratedDeriv_pi (a b : ℤ) (n k : ℕ)
-    (hπ : (a : ℝ) = (b : ℝ) * Real.pi) :
-    ∃ m : ℤ, iteratedDeriv k (niven_f a b n) Real.pi = (m : ℝ) := by
-  sorry
+  (hπ : (a : ℝ) = (b : ℝ) * Real.pi) : ∃ m : ℤ, iteratedDeriv k (niven_f a b n) Real.pi = (m : ℝ)
+  := by sorry
 
-/-- **Step 4.** `F(π) + F(0)` is an integer: each `f⁽ᵏ⁾(0)` and `f⁽ᵏ⁾(π)` is an
+/-- **4.4** `niven_iteratedDeriv_zero_is_int` — `f⁽ᵏ⁾(0)` is an integer
+
+    **4.5** `niven_iteratedDeriv_pi` — `f⁽ᵏ⁾(π)` is an integer
+
+    **Step 4.** `F(π) + F(0)` is an integer: each `f⁽ᵏ⁾(0)` and `f⁽ᵏ⁾(π)` is an
 integer, since the `n!` in the denominator of `f` cancels against the
 derivatives. -/
 theorem niven_F_add_int (a b : ℤ) (n : ℕ) (hπ : (a : ℝ) = (b : ℝ) * Real.pi) :
