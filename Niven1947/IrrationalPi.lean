@@ -8,6 +8,7 @@ import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.NumberTheory.Real.Irrational
+import Mathlib.Topology.Algebra.Order.Floor
 
 /-!
 # Niven's 1947 proof that π is irrational
@@ -69,20 +70,12 @@ theorem niven_integral_bounds (a b : ℤ) (n : ℕ) (ha : 0 < a) (hb : 0 < b)
         < (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ) := by
   sorry
 
-
 /-- **Step 6.** For `a` fixed, `πⁿaⁿ/n!` becomes smaller than 1: the
 factorial eventually beats the exponential. -/
-theorem niven_integral_small (a : ℤ) (ha : 0 < a) :
+theorem niven_integral_small (a : ℤ) :
     ∃ n : ℕ, 0 < n ∧ (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ) < 1 := by
-  have hsum : Summable (fun n => (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ)) :=
-    Real.summable_pow_div_factorial _
-  have hlim : Tendsto (fun n => (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ))
-      Filter.atTop (nhds 0) :=
-    hsum.tendsto_atTop_zero
+  have hlim := FloorSemiring.tendsto_pow_div_factorial_atTop (Real.pi * (a : ℝ))
   obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hlim 1 (by norm_num : (0 : ℝ) < 1)
-  have hx : 0 < Real.pi * (a : ℝ) := by
-    have hapos : (0 : ℝ) < (a : ℝ) := by exact_mod_cast ha
-    exact mul_pos Real.pi_pos hapos
   refine ⟨N + 1, Nat.succ_pos N, ?_⟩
   have h1 := hN (N + 1) (by omega)
   simp only [Real.dist_eq, sub_zero, abs_lt] at h1
@@ -112,7 +105,7 @@ theorem niven_pi_irrational : Irrational Real.pi := by
     rw [hqnd]
     push_cast
     field_simp
-  obtain ⟨n, hnpos, hsmall⟩ := niven_integral_small a ha
+  obtain ⟨n, hnpos, hsmall⟩ := niven_integral_small a
   have ⟨hintpos, hintub⟩ := niven_integral_bounds a b n ha hb hπ hnpos
   obtain ⟨m, hintint⟩ := niven_F_add_int a b n hπ
   rw [niven_integral_eq a b n] at hintpos hintub
