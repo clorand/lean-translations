@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Topology.Algebra.Order.Floor
 import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 
@@ -32,8 +33,8 @@ Assume `π = a / b` with positive integers `a`, `b`, and follow the paper:
      (the falling factorial, `m! / (m − k)!` as `C(m,k) · k!`) ✔
    - 4.3 `iteratedDeriv_sum_apply` — iterated differentiation
      distributes over the finite sum  ✔
-   - 4.4 `niven_iteratedDeriv_zero_is_int` — `f⁽ᵏ⁾(0)` is an integer
-   - 4.5 `niven_iteratedDeriv_pi` — `f⁽ᵏ⁾(π)` is an integer
+   - 4.4 `niven_iteratedDeriv_zero_is_int` — `f⁽ᵏ⁾(0)` is an integer ✔
+   - 4.5 `niven_iteratedDeriv_pi` — `f⁽ᵏ⁾(π)` is an integer ✔
 5. `niven_integral_bounds` — `0 < ∫₀^π f(x) sin x dx < πⁿ aⁿ / n!`
 6. `niven_integral_small` — for `a` fixed, `πⁿ aⁿ / n!` becomes smaller
    than 1 for large `n` ✔
@@ -168,20 +169,6 @@ private theorem differentiable_iteratedDeriv_pow (k m : ℕ) (x : ℝ) :
     exact (differentiable_const 0).differentiableAt
 
 
-#check @deriv_sum
-#check @deriv_add
-#check @DifferentiableAt.pow
-#check @DifferentiableAt.mul_const
-
-#check @DifferentiableAt.const_mul   -- coefficient · function, differentiability
-#check @differentiable_const          -- or @differentiableAt_const, pick what resolves
-#check @deriv_const_mul               -- deriv (fun y => c * f y) x = c * deriv f x
-#check @Nat.factorial_dvd_factorial
-#check @Finset.sum_eq_single
-#check @Finset.sum_eq_zero
-#check @zero_pow
-
-
 /-- **Part 4.3.** Iterated differentiation distributes over the finite sum. -/
 private theorem iteratedDeriv_sum_apply (k n : ℕ) (c : ℕ → ℝ) : ∀ x : ℝ,
     iteratedDeriv k (fun y => ∑ j ∈ Finset.range (n + 1), c j * y ^ (n + j)) x
@@ -206,6 +193,31 @@ private theorem iteratedDeriv_sum_apply (k n : ℕ) (c : ℕ → ℝ) : ∀ x : 
     rw [iteratedDeriv_succ]
     exact deriv_const_mul (c j) (differentiable_iteratedDeriv_pow k (n + j) x)
 
+/-- **Part 4.3 generalization.** Iterated differentiation distributes over
+finite sums of *arbitrary* summands, given a differentiability rider that
+holds at every order. -/
+private theorem iteratedDeriv_sum_gen (k : ℕ) {ι : Type} (s : Finset ι)
+    (c : ι → ℝ) (g : ι → ℝ → ℝ)
+    (hd : ∀ k' : ℕ, ∀ j : ι, ∀ x : ℝ,
+      DifferentiableAt ℝ (fun z => iteratedDeriv k' (g j) z) x) :
+    ∀ x : ℝ, iteratedDeriv k (fun y => ∑ j ∈ s, c j * g j y) x
+      = ∑ j ∈ s, c j * iteratedDeriv k (g j) x := by
+  induction k with
+  | zero =>
+    intro x
+    simp [iteratedDeriv_zero]
+  | succ k ih =>
+    intro x
+    rw [iteratedDeriv_succ]
+    have hfun : iteratedDeriv k (fun y => ∑ j ∈ s, c j * g j y)
+        = ∑ j ∈ s, (fun z : ℝ => c j * iteratedDeriv k (g j) z) := by
+      funext z
+      simp only [Finset.sum_apply]
+      exact ih z
+    rw [hfun, deriv_sum (fun j _ => (hd k j x).const_mul (c j))]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [iteratedDeriv_succ]
+    exact deriv_const_mul (c j) (hd k j x)
 
 /-- **Part 4.4.** `f⁽ᵏ⁾(0)` is an integer: the `k!` from the falling factorial
 cancels the `n!` in the denominator of `f`. -/
@@ -280,9 +292,156 @@ private theorem niven_iteratedDeriv_zero_is_int (a b : ℤ) (n k : ℕ) :
       exact absurd hj0 hcon
 
 
-/-- **4.5** `niven_iteratedDeriv_pi` — `f⁽ᵏ⁾(π)` is an integer
+/-- **Part 4.5 tool.** Shifting the argument commutes with iterated
+differentiation of monomials. -/
+private theorem iteratedDeriv_pow_shift (k m : ℕ) (c x : ℝ) :
+    iteratedDeriv k (fun x : ℝ => (x + c) ^ m) x
+      = iteratedDeriv k (fun y : ℝ => y ^ m) (x + c) := by
+  induction k generalizing x with
+  | zero =>
+    simp [iteratedDeriv_zero]
+  | succ k ih =>
+    rw [iteratedDeriv_succ, iteratedDeriv_succ]
+    have hfun : iteratedDeriv k (fun x : ℝ => (x + c) ^ m)
+        = fun z => iteratedDeriv k (fun y : ℝ => y ^ m) (z + c) := by
+      funext z
+      exact ih z
+    rw [hfun]
+    have hcomp : (fun z => iteratedDeriv k (fun y : ℝ => y ^ m) (z + c))
+        = (fun z ↦ iteratedDeriv k (fun y : ℝ => y ^ m) z) ∘ (fun z : ℝ => z + c) := rfl
+    have hd1 : deriv (fun z : ℝ => z + c) x = 1 :=
+      ((hasDerivAt_id x).add_const c).deriv
+    rw [hcomp,
+      deriv_comp x (differentiable_iteratedDeriv_pow k m (x + c))
+        (by exact ((hasDerivAt_id x).add_const c).differentiableAt :
+          DifferentiableAt ℝ (fun z : ℝ => z + c) x),
+    hd1, mul_one]
 
-    **Step 4.** `F(π) + F(0)` is an integer: each `f⁽ᵏ⁾(0)` and `f⁽ᵏ⁾(π)` is an
+/-- **Part 4.5.** `f⁽ᵏ⁾(π)` is an integer, by the mirror symmetry of `f`
+through `a = bπ`. -/
+private theorem niven_iteratedDeriv_pi (a b : ℤ) (n k : ℕ)
+    (hπ : (a : ℝ) = (b : ℝ) * Real.pi) :
+    ∃ m : ℤ, iteratedDeriv k (niven_f a b n) Real.pi = (m : ℝ) := by
+  -- Phase 1: the π-centered expansion with integer coefficients
+  have hf2 : niven_f a b n = fun x => ∑ j ∈ Finset.range (n + 1),
+      ((n.choose j : ℝ) * (-(b:ℝ))^j * (-(a:ℝ))^(n - j) / (n.factorial : ℝ))
+        * (x - Real.pi) ^ (n + j) := by
+    funext x
+    have hsub : (a:ℝ) - (b:ℝ) * x = -(b:ℝ) * (x - Real.pi) := by
+      rw [hπ]; ring
+    have hb : (-(b:ℝ)) * Real.pi = -((a:ℝ)) := by rw [hπ]; ring
+    have hx : ((x - Real.pi) + Real.pi) ^ n
+        = ∑ j ∈ Finset.range (n + 1),
+            (x - Real.pi) ^ j * Real.pi ^ (n - j) * (n.choose j : ℝ) :=
+      add_pow _ _ n
+    have hcoef : ∀ j ∈ Finset.range (n + 1),
+        (-(b:ℝ))^j * (-(a:ℝ))^(n - j)
+          = (-(b:ℝ))^n * Real.pi ^ (n - j) := by
+      intro j hj
+      simp only [Finset.mem_range] at hj
+      have hjn : j + (n - j) = n := by omega
+      calc (-(b:ℝ))^j * (-(a:ℝ))^(n - j)
+          = (-(b:ℝ))^j * ((-(b:ℝ)) * Real.pi)^(n - j) := by rw [hb]
+        _ = (-(b:ℝ))^j * ((-(b:ℝ))^(n - j) * Real.pi^(n - j)) := by rw [mul_pow]
+        _ = ((-(b:ℝ))^j * (-(b:ℝ))^(n - j)) * Real.pi^(n - j) := by ring
+        _ = (-(b:ℝ))^(j + (n - j)) * Real.pi^(n - j) := by rw [pow_add]
+        _ = (-(b:ℝ))^n * Real.pi^(n - j) := by rw [hjn]
+    rw [niven_f, hsub, mul_pow,
+      show x ^ n = ((x - Real.pi) + Real.pi) ^ n from by ring, hx,
+      Finset.sum_mul, Finset.sum_div]
+    refine Finset.sum_congr rfl fun j hj => ?_
+    linear_combination
+      ((n.choose j : ℝ) * (x - Real.pi) ^ (n + j) / (n.factorial : ℝ))
+        * (hcoef j hj).symm
+  -- Phase 2: the shifted differentiability rider
+  have hdiff : ∀ (k' : ℕ) (j : ℕ) (x : ℝ),
+      DifferentiableAt ℝ (fun z => iteratedDeriv k'
+        (fun y : ℝ => (y - Real.pi) ^ (n + j)) z) x := by
+    intro k' j x
+    have hfe : (fun z => iteratedDeriv k' (fun y : ℝ => (y - Real.pi) ^ (n + j)) z)
+        = fun z => iteratedDeriv k' (fun y : ℝ => y ^ (n + j)) (z - Real.pi) := by
+      funext z
+      simp only [sub_eq_add_neg]
+      exact iteratedDeriv_pow_shift k' (n + j) (-Real.pi) z
+    rw [hfe]
+    have hcomp : (fun z => iteratedDeriv k' (fun y : ℝ => y ^ (n + j)) (z - Real.pi))
+        = (iteratedDeriv k' (fun y : ℝ => y ^ (n + j))
+            ∘ (fun z : ℝ => z - Real.pi)) := rfl
+    rw [hcomp]
+    exact DifferentiableAt.comp x
+      (differentiable_iteratedDeriv_pow k' (n + j) (x - Real.pi))
+      (by exact ((hasDerivAt_id x).add_const (-Real.pi)).differentiableAt :
+        DifferentiableAt ℝ (fun z : ℝ => z - Real.pi) x)
+  -- Phase 3: distribute over the sum of shifted monomials
+  rw [hf2, iteratedDeriv_sum_gen k (Finset.range (n + 1))
+    (fun j => (n.choose j : ℝ) * (-(b:ℝ))^j * (-(a:ℝ))^(n - j)
+      / (n.factorial : ℝ))
+    (fun j y => (y - Real.pi) ^ (n + j)) hdiff Real.pi]
+  -- Phase 4: shift the evaluation from π back to 0
+  have hshift : ∀ j ∈ Finset.range (n + 1),
+      iteratedDeriv k (fun x : ℝ => (x - Real.pi) ^ (n + j)) Real.pi
+        = iteratedDeriv k (fun y : ℝ => y ^ (n + j)) 0 := by
+    intro j _
+    have h := iteratedDeriv_pow_shift k (n + j) (-Real.pi) Real.pi
+    rw [show Real.pi + (-Real.pi) = 0 from by ring] at h
+    simp only [sub_eq_add_neg]
+    exact h
+  -- Phase 5: monomials at 0 (4.4's hmono, verbatim)
+  have hmono : ∀ j ∈ Finset.range (n + 1),
+      iteratedDeriv k (fun y : ℝ => y ^ (n + j)) 0
+        = if k = n + j then (k.factorial : ℝ) else 0 := by
+    intro j _
+    rw [iteratedDeriv_pow_apply k (n + j) 0]
+    by_cases hk : k = n + j
+    · rw [ite_eq_left hk, ite_eq_left (by omega : k ≤ n + j)]
+      rw [show n + j - k = 0 from by omega, pow_zero, hk, Nat.choose_self]
+      ring
+    · rw [ite_eq_right hk]
+      by_cases h : k ≤ n + j
+      · rw [ite_eq_left h, zero_pow (show (n + j - k : ℕ) ≠ 0 from by omega)]
+        ring
+      · rw [ite_eq_right h]
+  rw [Finset.sum_congr rfl fun j hj => by rw [hshift j hj],
+      Finset.sum_congr rfl fun j hj => by rw [hmono j hj]]
+  -- Phase 6: three regimes for `k` (4.4's Phase 3 with the mirrored witness)
+  rcases Nat.lt_or_ge k n with hkn | hkn
+  · refine ⟨0, ?_⟩
+    rw [Finset.sum_eq_zero (fun j hj => by
+      simp only [Finset.mem_range] at hj
+      rw [ite_eq_right (by omega : ¬ k = n + j)]
+      ring)]
+    norm_num
+  rcases Nat.lt_or_ge (2 * n) k with hk2 | hk2
+  · refine ⟨0, ?_⟩
+    rw [Finset.sum_eq_zero (fun j hj => by
+      simp only [Finset.mem_range] at hj
+      rw [ite_eq_right (by omega : ¬ k = n + j)]
+      ring)]
+    norm_num
+  · obtain ⟨d, hdvd⟩ := Nat.factorial_dvd_factorial hkn
+    refine ⟨n.choose (k - n) * (-b)^(k - n) * (-a)^(2 * n - k) * d, ?_⟩
+    have hj0 : k - n ∈ Finset.range (n + 1) := by
+      simp only [Finset.mem_range]
+      omega
+    rw [Finset.sum_eq_single (k - n) ?_ ?_]
+    · rw [ite_eq_left (by omega : k = n + (k - n))]
+      rw [show n - (k - n) = 2 * n - k from by omega]
+      have hd' : (k.factorial : ℝ) = (n.factorial : ℝ) * (d : ℝ) := by
+        exact_mod_cast hdvd
+      have hn0 : (n.factorial : ℝ) ≠ 0 := by
+        exact_mod_cast (Nat.factorial_pos n).ne'
+      rw [hd']
+      field_simp
+      push_cast
+      ring
+    · intro j hj hjne
+      simp only [Finset.mem_range] at hj
+      rw [ite_eq_right (by omega : ¬ k = n + j)]
+      ring
+    · intro hcon
+      exact absurd hj0 hcon
+
+/-- **Step 4.** `F(π) + F(0)` is an integer: each `f⁽ᵏ⁾(0)` and `f⁽ᵏ⁾(π)` is an
 integer, since the `n!` in the denominator of `f` cancels against the
 derivatives. -/
 theorem niven_F_add_int (a b : ℤ) (n : ℕ) (hπ : (a : ℝ) = (b : ℝ) * Real.pi) :
