@@ -441,12 +441,28 @@ private theorem niven_iteratedDeriv_pi (a b : ℤ) (n k : ℕ)
     · intro hcon
       exact absurd hj0 hcon
 
-/-- **Step 4.** `F(π) + F(0)` is an integer: each `f⁽ᵏ⁾(0)` and `f⁽ᵏ⁾(π)` is an
-integer, since the `n!` in the denominator of `f` cancels against the
-derivatives. -/
-theorem niven_F_add_int (a b : ℤ) (n : ℕ) (hπ : (a : ℝ) = (b : ℝ) * Real.pi) :
+
+/-- **Part 4.** `F(π) + F(0)` is an integer: a finite sum of the integers
+from 4.4 and 4.5. -/
+private theorem niven_F_add_int (a b : ℤ) (n : ℕ)
+    (hπ : (a : ℝ) = (b : ℝ) * Real.pi) :
     ∃ m : ℤ, niven_F a b n Real.pi + niven_F a b n 0 = (m : ℝ) := by
-  sorry
+  have hex0 : ∀ k : ℕ, ∃ m : ℤ,
+      iteratedDeriv (2 * k) (niven_f a b n) 0 = (m : ℝ) :=
+    fun k => niven_iteratedDeriv_zero_is_int a b n (2 * k)
+  choose g hg0 using hex0
+  have hexπ : ∀ k : ℕ, ∃ m : ℤ,
+      iteratedDeriv (2 * k) (niven_f a b n) Real.pi = (m : ℝ) :=
+    fun k => niven_iteratedDeriv_pi a b n (2 * k) hπ
+  choose gπ hgπ using hexπ
+  refine ⟨∑ k ∈ Finset.range (n + 1), (-1 : ℤ) ^ k * (g k + gπ k), ?_⟩
+  simp only [niven_F]
+  rw [← Finset.sum_add_distrib]
+  push_cast
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [hg0 k, hgπ k]
+  ring
+
 
 /-- **Step 5.** The integral is strictly positive and bounded above:
 `0 < ∫₀^π f(x) sin x dx < πⁿ aⁿ / n!`. -/
