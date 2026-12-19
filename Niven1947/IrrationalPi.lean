@@ -176,6 +176,11 @@ private theorem differentiable_iteratedDeriv_pow (k m : ℕ) (x : ℝ) :
 #check @DifferentiableAt.const_mul   -- coefficient · function, differentiability
 #check @differentiable_const          -- or @differentiableAt_const, pick what resolves
 #check @deriv_const_mul               -- deriv (fun y => c * f y) x = c * deriv f x
+#check @Nat.factorial_dvd_factorial
+#check @Finset.sum_eq_single
+#check @Finset.sum_eq_zero
+#check @zero_pow
+
 
 /-- **Part 4.3.** Iterated differentiation distributes over the finite sum. -/
 private theorem iteratedDeriv_sum_apply (k n : ℕ) (c : ℕ → ℝ) : ∀ x : ℝ,
@@ -201,9 +206,81 @@ private theorem iteratedDeriv_sum_apply (k n : ℕ) (c : ℕ → ℝ) : ∀ x : 
     rw [iteratedDeriv_succ]
     exact deriv_const_mul (c j) (differentiable_iteratedDeriv_pow k (n + j) x)
 
-/-- **4.4** `niven_iteratedDeriv_zero_is_int` — `f⁽ᵏ⁾(0)` is an integer
 
-    **4.5** `niven_iteratedDeriv_pi` — `f⁽ᵏ⁾(π)` is an integer
+/-- **Part 4.4.** `f⁽ᵏ⁾(0)` is an integer: the `k!` from the falling factorial
+cancels the `n!` in the denominator of `f`. -/
+private theorem niven_iteratedDeriv_zero_is_int (a b : ℤ) (n k : ℕ) :
+    ∃ m : ℤ, iteratedDeriv k (niven_f a b n) 0 = (m : ℝ) := by
+  -- Phase 1: lift 4.1 to a function equality, in the shape 4.3 consumes
+  have hf : niven_f a b n = fun y => ∑ j ∈ Finset.range (n + 1),
+      ((n.choose j : ℝ) * (a : ℝ) ^ (n - j) * (-(b : ℝ)) ^ j
+        / (n.factorial : ℝ)) * y ^ (n + j) := by
+    funext y
+    rw [niven_f_eq_sum]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  rw [hf, iteratedDeriv_sum_apply k n _ 0]
+  -- Phase 2: monomials at 0: only the `j` with `n + j = k` survives
+  have hmono : ∀ j ∈ Finset.range (n + 1),
+      iteratedDeriv k (fun y : ℝ => y ^ (n + j)) 0
+        = if k = n + j then (k.factorial : ℝ) else 0 := by
+    intro j _
+    rw [iteratedDeriv_pow_apply k (n + j) 0]
+    by_cases hk : k = n + j
+    · rw [ite_eq_left hk, ite_eq_left (by omega : k ≤ n + j)]
+      rw [show n + j - k = 0 from by omega, pow_zero, hk, Nat.choose_self]
+      ring
+    · rw [ite_eq_right hk]
+      by_cases h : k ≤ n + j
+      · rw [ite_eq_left h, zero_pow (show (n + j - k : ℕ) ≠ 0 from by omega)]
+        ring
+      · rw [ite_eq_right h]
+  rw [Finset.sum_congr rfl fun j hj => by rw [hmono j hj]]
+  -- Phase 3: three regimes for `k`
+  rcases Nat.lt_or_ge k n with hkn | hkn
+  · -- `k < n`: no term survives, the derivative is 0
+    refine ⟨0, ?_⟩
+    rw [Finset.sum_eq_zero (fun j hj => by
+      simp only [Finset.mem_range] at hj
+      rw [ite_eq_right (by omega : ¬ k = n + j)]
+      ring)]
+    norm_num
+  rcases Nat.lt_or_ge (2 * n) k with hk2 | hk2
+  · -- `k > 2n`: no term survives either, the derivative is 0
+    refine ⟨0, ?_⟩
+    rw [Finset.sum_eq_zero (fun j hj => by
+      simp only [Finset.mem_range] at hj
+      rw [ite_eq_right (by omega : ¬ k = n + j)]
+      ring)]
+    norm_num
+  · -- `n ≤ k ≤ 2n`: single surviving term `j = k - n`
+    obtain ⟨d, hd⟩ := Nat.factorial_dvd_factorial hkn
+    refine ⟨n.choose (k - n) * a ^ (2 * n - k) * (-b) ^ (k - n) * d, ?_⟩
+    have hj0 : k - n ∈ Finset.range (n + 1) := by
+      simp only [Finset.mem_range]
+      omega
+    rw [Finset.sum_eq_single (k - n) ?_ ?_]
+    · -- main term: the n! cancels against k! = n! · d
+      rw [ite_eq_left (by omega : k = n + (k - n))]
+      rw [show n - (k - n) = 2 * n - k from by omega]
+      have hd' : (k.factorial : ℝ) = (n.factorial : ℝ) * (d : ℝ) := by
+        exact_mod_cast hd
+      have hn0 : (n.factorial : ℝ) ≠ 0 := by
+        exact_mod_cast (Nat.factorial_pos n).ne'
+      rw [hd']
+      field_simp
+      push_cast
+      ring
+    · -- every other `j` gives zero
+      intro j hj hjne
+      simp only [Finset.mem_range] at hj
+      rw [ite_eq_right (by omega : ¬ k = n + j)]
+      ring
+    · -- `k - n ∉ range` is impossible: it is in the range
+      intro hcon
+      exact absurd hj0 hcon
+
+
+/-- **4.5** `niven_iteratedDeriv_pi` — `f⁽ᵏ⁾(π)` is an integer
 
     **Step 4.** `F(π) + F(0)` is an integer: each `f⁽ᵏ⁾(0)` and `f⁽ᵏ⁾(π)` is an
 integer, since the `n!` in the denominator of `f` cancels against the
