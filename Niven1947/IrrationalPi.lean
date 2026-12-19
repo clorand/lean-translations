@@ -13,6 +13,8 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 
@@ -68,12 +70,17 @@ def niven_f (a b : ℤ) (n : ℕ) (x : ℝ) : ℝ :=
 def niven_F (a b : ℤ) (n : ℕ) (x : ℝ) : ℝ :=
   ∑ k ∈ Finset.range (n + 1), (-1 : ℝ) ^ k * iteratedDeriv (2 * k) (niven_f a b n) x
 
-/-- **Step 3.** The key identity `∫₀^π f(x) sin x dx = F(π) + F(0)`, because
-`d/dx [F'(x) sin x − F(x) cos x] = (F''(x) + F(x)) sin x = f(x) sin x`. -/
-theorem niven_integral_eq (a b : ℤ) (n : ℕ) :
-    ∫ x in (0 : ℝ)..Real.pi, niven_f a b n x * sin x
-      = niven_F a b n Real.pi + niven_F a b n 0 := by
-  sorry
+#check @Real.deriv_sin
+#check @Real.deriv_cos
+#check @differentiable_sin
+#check @differentiable_cos
+#check @intervalIntegral.integral_deriv_eq_sub
+#check @DifferentiableAt.sum
+#check @Finset.sum_range_succ'
+#check @Continuous.intervalIntegrable
+#check @HasDerivAt.differentiableAt
+
+
 
 
 /-- **4.1** `niven_f_eq_sum` — binomial expansion of `f` -/
@@ -101,7 +108,7 @@ private theorem iteratedDeriv_pow_apply (k m : ℕ) : ∀ x : ℝ,
   induction k with
   | zero =>
     intro x
-    simp [iteratedDeriv_zero]
+    simp
   | succ k ih =>
     intro x
     rw [iteratedDeriv_succ]
@@ -462,6 +469,154 @@ private theorem niven_F_add_int (a b : ℤ) (n : ℕ)
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [hg0 k, hgπ k]
   ring
+
+/-- **Step 3.** The key identity `∫₀^π f(x) sin x dx = F(π) + F(0)`, because
+`d/dx [F'(x) sin x − F(x) cos x] = (F''(x) + F(x)) sin x = f(x) sin x`. -/
+theorem niven_integral_eq (a b : ℤ) (n : ℕ) :
+∫ x in (0 : ℝ)..Real.pi, niven_f a b n x * sin x
+= niven_F a b n Real.pi + niven_F a b n 0 := by
+  have hbr : ∀ (g : ℕ → ℝ → ℝ), (fun x : ℝ => ∑ k ∈ Finset.range (n + 1), g k x)
+      = ∑ k ∈ Finset.range (n + 1), (fun x : ℝ => g k x) := by
+    intro g
+    funext x
+    simp only [Finset.sum_apply]
+  have hunf : niven_F a b n = fun x => ∑ k ∈ Finset.range (n + 1),
+    (-1:ℝ)^k * iteratedDeriv (2 * k) (niven_f a b n) x := rfl
+  have hmono_diff : ∀ (k' : ℕ) (j : ℕ) (x : ℝ),
+      DifferentiableAt ℝ (fun z => iteratedDeriv k' (fun y : ℝ => y ^ (n + j)) z) x :=
+    fun k' j x => differentiable_iteratedDeriv_pow k' (n + j) x
+  -- FIX 1: your `niven_f_eq_sum` is pointwise; bridge to function level first
+  have hfe : niven_f a b n = fun x => ∑ i ∈ Finset.range (n + 1),
+      ((n.choose i : ℝ) * (a:ℝ)^(n - i) * (-(b:ℝ))^i / (n.factorial : ℝ)) * x ^ (n + i) := by
+    funext x
+    rw [niven_f_eq_sum a b n x]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    ring
+  have hopen : ∀ (j : ℕ), iteratedDeriv j (niven_f a b n)
+      = fun z => ∑ i ∈ Finset.range (n + 1),
+        ((n.choose i : ℝ) * (a:ℝ)^(n - i) * (-(b:ℝ))^i / (n.factorial : ℝ))
+          * iteratedDeriv j (fun y : ℝ => y ^ (n + i)) z := by
+    intro j
+    funext z
+    rw [hfe, iteratedDeriv_sum_gen j (Finset.range (n + 1))
+      (fun i => (n.choose i : ℝ) * (a:ℝ)^(n - i) * (-(b:ℝ))^i / (n.factorial : ℝ))
+      (fun i y => y ^ (n + i)) hmono_diff z]
+  -- FIX 2: bridge the costume with `hbr`, then plain `exact` (no ascription)
+  have hdiff_all : ∀ (j : ℕ) (x : ℝ),
+      DifferentiableAt ℝ (fun z => iteratedDeriv j (niven_f a b n) z) x := by
+    intro j x
+    rw [hopen j, hbr (fun i z => ((n.choose i : ℝ) * (a:ℝ)^(n - i) * (-(b:ℝ))^i
+      / (n.factorial : ℝ)) * iteratedDeriv j (fun y : ℝ => y ^ (n + i)) z)]
+    exact DifferentiableAt.sum (fun i _ =>
+      ((differentiable_iteratedDeriv_pow j (n + i) x).const_mul
+        ((n.choose i : ℝ) * (a:ℝ)^(n - i) * (-(b:ℝ))^i / (n.factorial : ℝ)) :
+      DifferentiableAt ℝ (fun z =>
+        ((n.choose i : ℝ) * (a:ℝ)^(n - i) * (-(b:ℝ))^i / (n.factorial : ℝ))
+          * iteratedDeriv j (fun y : ℝ => y ^ (n + i)) z) x))
+  -- FIX 3: riders with explicit constant + ascription (no `_`)
+  have hF1 : deriv (niven_F a b n)
+      = ∑ k ∈ Finset.range (n + 1),
+        (fun x : ℝ => (-1:ℝ)^k * iteratedDeriv (2 * k + 1) (niven_f a b n) x) := by
+    funext x
+    rw [hunf]
+    rw [hbr (fun k x => (-1:ℝ)^k * iteratedDeriv (2 * k) (niven_f a b n) x),
+      deriv_sum (fun k _ => ((hdiff_all (2 * k) x).const_mul ((-1:ℝ)^k) :
+        DifferentiableAt ℝ (fun z => (-1:ℝ)^k
+          * iteratedDeriv (2 * k) (niven_f a b n) z) x))]
+    simp only [Finset.sum_apply]
+    refine Finset.sum_congr (M := ℝ) rfl fun k _ => ?_
+    rw [deriv_const_mul, ← iteratedDeriv_succ]
+    exact hdiff_all (2 * k) x
+  have hF'' : ∀ x : ℝ, deriv (deriv (niven_F a b n)) x
+      = ∑ k ∈ Finset.range (n + 1),
+        (-1:ℝ)^k * iteratedDeriv (2 * k + 2) (niven_f a b n) x := by
+    intro x
+    rw [hF1, deriv_sum (fun k _ => ((hdiff_all (2 * k + 1) x).const_mul ((-1:ℝ)^k) :
+      DifferentiableAt ℝ (fun z => (-1:ℝ)^k
+        * iteratedDeriv (2 * k + 1) (niven_f a b n) z) x))]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [deriv_const_mul, ← iteratedDeriv_succ]
+    exact hdiff_all (2 * k + 1) x
+  -- FIX 4: keep the membership hypothesis for omega
+  have hvanish : ∀ x : ℝ, iteratedDeriv (2 * n + 2) (niven_f a b n) x = 0 := by
+    intro x
+    rw [hopen (2 * n + 2)]
+    refine Finset.sum_eq_zero fun i hi => ?_
+    have hi' : i < n + 1 := Finset.mem_range.mp hi
+    rw [iteratedDeriv_pow_apply (2 * n + 2) (n + i) x,
+      ite_eq_right (by omega : ¬ 2 * n + 2 ≤ n + i)]
+    ring
+  -- FIX 5: `norm_num` already reduced the peeled term to `f x`; drop iteratedDeriv_zero
+  have htele : ∀ x : ℝ,
+      (∑ k ∈ Finset.range (n + 1), (-1:ℝ)^k * iteratedDeriv (2 * k + 2) (niven_f a b n) x)
+        + ∑ k ∈ Finset.range (n + 1), (-1:ℝ)^k * iteratedDeriv (2 * k) (niven_f a b n) x
+      = niven_f a b n x := by
+    intro x
+    rw [Finset.sum_range_succ, hvanish x, mul_zero, add_zero, Finset.sum_range_succ']
+    norm_num
+    rw [← add_assoc, ← Finset.sum_add_distrib,
+      Finset.sum_eq_zero (fun k _ => by
+        rw [show 2 * (k + 1) = 2 * k + 2 from by ring, pow_succ]
+        ring), zero_add]
+  have hdF' : ∀ x : ℝ, DifferentiableAt ℝ (deriv (niven_F a b n)) x := by
+    intro x
+    rw [hF1]
+    exact DifferentiableAt.sum (fun k _ =>
+      ((hdiff_all (2 * k + 1) x).const_mul ((-1:ℝ)^k) :
+      DifferentiableAt ℝ (fun z => (-1:ℝ)^k
+        * iteratedDeriv (2 * k + 1) (niven_f a b n) z) x))
+  have hdF : ∀ x : ℝ, DifferentiableAt ℝ (niven_F a b n) x := by
+    intro x
+    rw [hunf]
+    rw [hbr (fun k x => (-1:ℝ)^k * iteratedDeriv (2 * k) (niven_f a b n) x)]
+    exact DifferentiableAt.sum (fun k _ =>
+      ((hdiff_all (2 * k) x).const_mul ((-1:ℝ)^k) :
+      DifferentiableAt ℝ (fun z => (-1:ℝ)^k
+        * iteratedDeriv (2 * k) (niven_f a b n) z) x))
+  have hfd : Differentiable ℝ (niven_f a b n) := by
+    intro x
+    exact (hdiff_all 0 x : DifferentiableAt ℝ (niven_f a b n) x)
+  have hcont : Continuous (fun y => niven_f a b n y * Real.sin y) :=
+    hfd.continuous.mul continuous_sin
+  have hg : ∀ x : ℝ, HasDerivAt
+      (fun y => deriv (niven_F a b n) y * Real.sin y - niven_F a b n y * Real.cos y)
+      (niven_f a b n x * Real.sin x) x := by
+    intro x
+    have h1 := (hdF' x).hasDerivAt
+    have h2 := (hdF x).hasDerivAt
+    have hsin : HasDerivAt Real.sin (Real.cos x) x := by
+      have h := (differentiable_sin x).hasDerivAt
+      rwa [Real.deriv_sin] at h
+    have hcos : HasDerivAt Real.cos (-Real.sin x) x := by
+      have h := (differentiable_cos x).hasDerivAt
+      rwa [Real.deriv_cos] at h
+    have hprod := (h1.mul hsin).sub (h2.mul hcos)
+    have hval : deriv (deriv (niven_F a b n)) x * Real.sin x
+        + deriv (niven_F a b n) x * Real.cos x
+        - (deriv (niven_F a b n) x * Real.cos x
+            + niven_F a b n x * (- Real.sin x))
+        = niven_f a b n x * Real.sin x := by
+      rw [hF'' x]
+      simp only [niven_F]
+      linear_combination (Real.sin x) * (htele x)
+    rw [hval] at hprod
+    exact hprod
+  have hfef : deriv (fun z => deriv (niven_F a b n) z * Real.sin z
+        - niven_F a b n z * Real.cos z)
+      = (fun x => niven_f a b n x * Real.sin x) := funext fun y => (hg y).deriv
+  have hint : IntervalIntegrable
+      (deriv (fun z => deriv (niven_F a b n) z * Real.sin z
+        - niven_F a b n z * Real.cos z))
+      MeasureTheory.volume 0 Real.pi := by
+    rw [hfef]
+    exact hcont.intervalIntegrable _ _
+  rw [← hfef]
+  rw [intervalIntegral.integral_deriv_eq_sub
+    (fun x _ => (hg x).differentiableAt) hint]
+  -- FIX 6: no `dsimp only` needed; the goal is already beta-reduced
+  rw [Real.sin_pi, Real.cos_pi, Real.sin_zero, Real.cos_zero]
+  ring
+
 
 
 /-- **Step 5.** The integral is strictly positive and bounded above:
