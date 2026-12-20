@@ -15,6 +15,9 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Algebra.Order.Group.Unbundled.Basic
+
 
 /-!
 
@@ -81,7 +84,18 @@ def niven_F (a b : ℤ) (n : ℕ) (x : ℝ) : ℝ :=
 #check @HasDerivAt.differentiableAt
 
 
+#check @intervalIntegral.integral_mono_on
+#check @intervalIntegral.integral_const
+#check @intervalIntegral.integral_mono
 
+#check @intervalIntegral.integral_add_adjacent_intervals
+#check @Real.pi_lt_four
+#check @Real.sin_pos_of_pos_of_lt_pi
+
+#check @Real.sin_le_sin_of_le_of_le_pi_div_two
+#check @pow_le_pow_left₀
+#check @sq_nonneg
+#check @Real.cos_nonneg_of_mem_Icc
 
 /-- **4.1** `niven_f_eq_sum` — binomial expansion of `f` -/
 private theorem niven_f_eq_sum (a b : ℤ) (n : ℕ) (x : ℝ) :
@@ -618,15 +632,189 @@ theorem niven_integral_eq (a b : ℤ) (n : ℕ) :
   ring
 
 
-
-/-- **Step 5.** The integral is strictly positive and bounded above:
-`0 < ∫₀^π f(x) sin x dx < πⁿ aⁿ / n!`. -/
+/-- **Step 5.** The integral is strictly positive and bounded by `(π a)^n / n!`. -/
 theorem niven_integral_bounds (a b : ℤ) (n : ℕ) (ha : 0 < a) (hb : 0 < b)
-    (hπ : (a : ℝ) = (b : ℝ) * Real.pi) (hn : 0 < n) :
-    0 < ∫ x in (0 : ℝ)..Real.pi, niven_f a b n x * sin x ∧
-      ∫ x in (0 : ℝ)..Real.pi, niven_f a b n x * sin x
-        < (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ) := by
-  sorry
+(hπ : (a : ℝ) = (b : ℝ) * Real.pi) (hn : 0 < n) :
+0 < ∫ x in (0 : ℝ)..Real.pi, niven_f a b n x * Real.sin x ∧
+∫ x in (0 : ℝ)..Real.pi, niven_f a b n x * Real.sin x
+< (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ) := by
+  -- bridges and basic facts
+  have hfunf : niven_f a b n = fun x => x ^ n * ((a : ℝ) - (b : ℝ) * x) ^ n / (n.factorial : ℝ) := rfl
+  have hbR : (0:ℝ) < (b:ℝ) := by exact_mod_cast hb
+  have hnf : (0:ℝ) < (n.factorial : ℝ) := by exact_mod_cast (Nat.factorial_pos n)
+  have hsubf : ∀ x : ℝ, (a : ℝ) - (b : ℝ) * x = (b : ℝ) * (Real.pi - x) := by
+    intro x
+    rw [hπ]
+    ring
+  have hcont : Continuous (fun y => niven_f a b n y * Real.sin y) := by
+    rw [hfunf]
+    continuity
+  have hint : ∀ x y : ℝ, IntervalIntegrable (fun y => niven_f a b n y * Real.sin y)
+      MeasureTheory.volume x y := fun x y => hcont.intervalIntegrable x y
+  have hconstI : ∀ (c : ℝ) (x y : ℝ), IntervalIntegrable (fun _ : ℝ => c) MeasureTheory.volume x y :=
+    fun c x y => continuous_const.intervalIntegrable x y
+  -- pointwise nonnegativity riders on [0, π]
+  have hsinnn : ∀ x ∈ Set.Icc (0 : ℝ) Real.pi, (0:ℝ) ≤ Real.sin x := by
+    intro x hx
+    by_cases h0 : x = 0
+    · rw [h0, Real.sin_zero]
+    · by_cases hπ' : x = Real.pi
+      · rw [hπ', Real.sin_pi]
+      · exact le_of_lt (sin_pos_of_pos_of_lt_pi
+          (lt_of_le_of_ne hx.1 (fun h => h0 h.symm)) (lt_of_le_of_ne hx.2 hπ'))
+  have hfnn : ∀ x ∈ Set.Icc (0 : ℝ) Real.pi, (0:ℝ) ≤ niven_f a b n x := by
+    intro x hx
+    rw [hfunf]
+    simp
+    rw [hsubf x]
+    have h1 : (0:ℝ) ≤ x ^ n := pow_nonneg hx.1 n
+    have h2 : (0:ℝ) ≤ ((b:ℝ) * (Real.pi - x)) ^ n :=
+      pow_nonneg (by nlinarith [Real.pi_pos, hbR, hx.2]) n
+    exact div_nonneg (mul_nonneg h1 h2) (by positivity)
+  -- Phase 1: positivity via the three-piece split
+  have hq : (0:ℝ) < Real.pi/4 := div_pos Real.pi_pos (by norm_num)
+  have hp2 : (0:ℝ) < Real.pi/2 := div_pos Real.pi_pos (by norm_num)
+  have hcpos : 0 < (b:ℝ)^n * ((Real.pi/4)^n * (Real.pi/2)^n) * Real.sin (Real.pi/4)
+      / (n.factorial : ℝ) := by
+    have h4 : 0 < Real.sin (Real.pi/4) :=
+      sin_pos_of_pos_of_lt_pi hq (by nlinarith [Real.pi_pos])
+    exact div_pos (mul_pos (mul_pos (pow_pos hbR n)
+      (mul_pos (pow_pos hq n) (pow_pos hp2 n))) h4) hnf
+  have hdivmono : ∀ a₀ b₀ : ℝ, a₀ ≤ b₀ →
+       a₀ / (n.factorial : ℝ) ≤ b₀ / (n.factorial : ℝ) := by
+     intro a₀ b₀ hle
+     rw [div_eq_mul_inv, div_eq_mul_inv]
+     exact mul_le_mul_of_nonneg_right hle (le_of_lt (inv_pos.2 hnf))
+  have hmid : ∀ x ∈ Set.Icc (Real.pi/4) (Real.pi/2),
+      (b:ℝ)^n * ((Real.pi/4)^n * (Real.pi/2)^n) * Real.sin (Real.pi/4) / (n.factorial : ℝ)
+        ≤ niven_f a b n x * Real.sin x := by
+    intro x hx
+    have hx1 : Real.pi/4 ≤ x := hx.1
+    have hx2 : x ≤ Real.pi/2 := hx.2
+    have hpx : Real.pi/2 ≤ Real.pi - x := by nlinarith [Real.pi_pos, hx2]
+    have hxn : (Real.pi/4)^n ≤ x ^ n := pow_le_pow_left₀ (le_of_lt hq) hx1 n
+    have hpxn : (Real.pi/2)^n ≤ (Real.pi - x)^n := pow_le_pow_left₀ (le_of_lt hp2) hpx n
+    have hsin : Real.sin (Real.pi/4) ≤ Real.sin x :=
+      sin_le_sin_of_le_of_le_pi_div_two (by nlinarith [hq, Real.pi_pos]) hx2 hx1
+    have hx0 : (0:ℝ) ≤ x := le_trans (le_of_lt hq) hx1
+    have hpx0 : (0:ℝ) ≤ Real.pi - x := by nlinarith [Real.pi_pos, hx2]
+    have hbn : (0:ℝ) ≤ (b:ℝ)^n := pow_nonneg (le_of_lt hbR) n
+    have hs4 : (0:ℝ) ≤ Real.sin (Real.pi/4) :=
+      le_of_lt (sin_pos_of_pos_of_lt_pi hq (by nlinarith [Real.pi_pos]))
+    have hpr : (Real.pi/4)^n * (Real.pi/2)^n ≤ x^n * (Real.pi - x)^n :=
+      mul_le_mul hxn hpxn (pow_nonneg (le_of_lt hp2) n) (pow_nonneg hx0 n)
+    have hring : (b:ℝ)^n * (x^n * (Real.pi - x)^n)
+        = x^n * ((b:ℝ)^n * (Real.pi - x)^n) := by ring
+    rw [hfunf]
+    simp only []
+    rw [hsubf x, mul_pow, div_mul_eq_mul_div]
+    refine hdivmono _ _ ?_
+    calc (b:ℝ)^n * ((Real.pi/4)^n * (Real.pi/2)^n) * Real.sin (Real.pi/4)
+       ≤ (b:ℝ)^n * (x^n * (Real.pi - x)^n) * Real.sin (Real.pi/4) :=
+         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpr hbn) hs4
+     _ ≤ x^n * ((b:ℝ)^n * (Real.pi - x)^n) * Real.sin x := by
+         rw [hring]
+         exact mul_le_mul_of_nonneg_left hsin
+           (mul_nonneg (pow_nonneg hx0 n)
+             (mul_nonneg hbn (pow_nonneg hpx0 n)))
+  have hsplit : ∫ y in (0:ℝ)..Real.pi, niven_f a b n y * Real.sin y
+      = (∫ y in (0:ℝ)..Real.pi/4, niven_f a b n y * Real.sin y)
+        + (∫ y in Real.pi/4..Real.pi/2, niven_f a b n y * Real.sin y)
+        + ∫ y in Real.pi/2..Real.pi, niven_f a b n y * Real.sin y := by
+    rw [(intervalIntegral.integral_add_adjacent_intervals
+        (hint 0 (Real.pi/2)) (hint (Real.pi/2) Real.pi)).symm,
+      (intervalIntegral.integral_add_adjacent_intervals
+        (hint 0 (Real.pi/4)) (hint (Real.pi/4) (Real.pi/2))).symm]
+  have hmidint : (Real.pi/4) * ((b:ℝ)^n * ((Real.pi/4)^n * (Real.pi/2)^n)
+      * Real.sin (Real.pi/4) / (n.factorial : ℝ))
+      ≤ ∫ y in Real.pi/4..Real.pi/2, niven_f a b n y * Real.sin y := by
+    have h1 : ∫ y in Real.pi/4..Real.pi/2, (fun _ : ℝ => (b:ℝ)^n
+        * ((Real.pi/4)^n * (Real.pi/2)^n) * Real.sin (Real.pi/4) / (n.factorial : ℝ)) y
+        ≤ ∫ y in Real.pi/4..Real.pi/2, niven_f a b n y * Real.sin y :=
+      intervalIntegral.integral_mono_on (le_of_lt (by nlinarith [Real.pi_pos] :
+        Real.pi/4 < Real.pi/2)) (hconstI _ (Real.pi/4) (Real.pi/2))
+        (hint (Real.pi/4) (Real.pi/2)) (fun x hx => hmid x hx)
+    rw [intervalIntegral.integral_const, smul_eq_mul,
+      show Real.pi/2 - Real.pi/4 = Real.pi/4 from by ring] at h1
+    exact h1
+  have hfl1 : (0:ℝ) ≤ ∫ y in (0:ℝ)..Real.pi/4, niven_f a b n y * Real.sin y := by
+    have h1 : ∫ y in (0:ℝ)..Real.pi/4, (fun _ : ℝ => (0:ℝ)) y
+        ≤ ∫ y in (0:ℝ)..Real.pi/4, niven_f a b n y * Real.sin y :=
+      intervalIntegral.integral_mono_on (le_of_lt hq)
+        (hconstI 0 0 (Real.pi/4)) (hint 0 (Real.pi/4))
+        (fun x hx => mul_nonneg (hfnn x ⟨hx.1, by nlinarith [Real.pi_pos, le_of_lt hq, hx.2]⟩)
+          (hsinnn x ⟨hx.1, by nlinarith [Real.pi_pos, le_of_lt hq, hx.2]⟩))
+    simpa using h1
+  have hfl3 : (0:ℝ) ≤ ∫ y in Real.pi/2..Real.pi, niven_f a b n y * Real.sin y := by
+    have h1 : ∫ y in Real.pi/2..Real.pi, (fun _ : ℝ => (0:ℝ)) y
+        ≤ ∫ y in Real.pi/2..Real.pi, niven_f a b n y * Real.sin y :=
+      intervalIntegral.integral_mono_on (le_of_lt (by nlinarith [Real.pi_pos] :
+        Real.pi/2 < Real.pi)) (hconstI 0 (Real.pi/2) Real.pi)
+        (hint (Real.pi/2) Real.pi)
+        (fun x hx => mul_nonneg (hfnn x ⟨by nlinarith [Real.pi_pos, le_of_lt hp2, hx.1], hx.2⟩)
+          (hsinnn x ⟨by nlinarith [Real.pi_pos, le_of_lt hp2, hx.1], hx.2⟩))
+    simpa using h1
+  constructor
+  · have hs : (0:ℝ) < (Real.pi/4) * ((b:ℝ)^n * ((Real.pi/4)^n * (Real.pi/2)^n)
+        * Real.sin (Real.pi/4) / (n.factorial : ℝ)) := mul_pos hq hcpos
+    calc (0:ℝ)
+        < (Real.pi/4) * ((b:ℝ)^n * ((Real.pi/4)^n * (Real.pi/2)^n)
+            * Real.sin (Real.pi/4) / (n.factorial : ℝ)) := hs
+      _ ≤ (∫ y in (0:ℝ)..Real.pi/4, niven_f a b n y * Real.sin y)
+          + (∫ y in Real.pi/4..Real.pi/2, niven_f a b n y * Real.sin y)
+          + ∫ y in Real.pi/2..Real.pi, niven_f a b n y * Real.sin y := by
+          have h2 := add_le_add (add_le_add hfl1 hmidint) hfl3
+          simpa only [zero_add, add_zero] using h2
+      _ = ∫ y in (0:ℝ)..Real.pi, niven_f a b n y * Real.sin y := hsplit.symm
+  · -- Phase 2: upper bound
+    have hfub : ∀ x ∈ Set.Icc (0 : ℝ) Real.pi, niven_f a b n x * Real.sin x
+        ≤ (b:ℝ)^n * (Real.pi^2/4)^n / (n.factorial : ℝ) := by
+      intro x hx
+      have hx1 : (0:ℝ) ≤ x := hx.1
+      have hx2 : x ≤ Real.pi := hx.2
+      have hpx : (0:ℝ) ≤ Real.pi - x := by nlinarith [Real.pi_pos, hx2]
+      have hpxx : (0:ℝ) ≤ x * (Real.pi - x) := mul_nonneg hx1 hpx
+      have hparab : x * (Real.pi - x) ≤ Real.pi^2/4 := by
+        nlinarith [sq_nonneg (x - Real.pi/2), Real.pi_pos]
+      have hpp : (x * (Real.pi - x))^n ≤ (Real.pi^2/4)^n :=
+        pow_le_pow_left₀ hpxx hparab n
+      have hbn : (0:ℝ) ≤ (b:ℝ)^n := pow_nonneg (le_of_lt hbR) n
+      have hsin1 : Real.sin x ≤ 1 := sin_le_one x
+      rw [hfunf]
+      simp only []
+      rw [hsubf x]
+      have heq : x ^ n * ((b:ℝ) * (Real.pi - x))^n / (n.factorial : ℝ) * Real.sin x
+          = (b:ℝ)^n * (x * (Real.pi - x))^n / (n.factorial : ℝ) * Real.sin x := by
+          rw [mul_pow, mul_pow, mul_left_comm]
+      rw [heq]
+      have h1 : (b:ℝ)^n * (x * (Real.pi - x))^n / (n.factorial : ℝ) * Real.sin x
+          ≤ (b:ℝ)^n * (x * (Real.pi - x))^n / (n.factorial : ℝ) :=by
+        have h1' := mul_le_mul_of_nonneg_left hsin1
+          (div_nonneg (mul_nonneg hbn (pow_nonneg hpxx n)) (le_of_lt hnf))
+        rwa [mul_one] at h1'
+      have h2 : (b:ℝ)^n * (x * (Real.pi - x))^n / (n.factorial : ℝ)
+          ≤ (b:ℝ)^n * (Real.pi^2/4)^n / (n.factorial : ℝ) :=
+        hdivmono _ _ (mul_le_mul_of_nonneg_left hpp hbn)
+      exact le_trans h1 h2
+    have hintub : ∫ y in (0:ℝ)..Real.pi, niven_f a b n y * Real.sin y
+        ≤ Real.pi * ((b:ℝ)^n * (Real.pi^2/4)^n / (n.factorial : ℝ)) := by
+      have h1 := intervalIntegral.integral_mono_on Real.pi_pos.le
+        (hint 0 Real.pi) (hconstI _ 0 Real.pi) hfub
+      rw [intervalIntegral.integral_const, smul_eq_mul, sub_zero] at h1
+      exact h1
+    have h4n : Real.pi < (4:ℝ)^n := by
+     have h4 : (4:ℝ) ≤ (4:ℝ)^n := by
+       have h := Nat.pow_le_pow_right (by omega : (1:ℕ) ≤ 4) (by omega : (1:ℕ) ≤ n)
+       exact_mod_cast h
+     exact lt_of_lt_of_le Real.pi_lt_four h4
+    have hfin : Real.pi * ((b:ℝ)^n * (Real.pi^2/4)^n / (n.factorial : ℝ))
+        < (Real.pi * (a:ℝ))^n / (n.factorial : ℝ) := by
+      rw [hπ, mul_pow, mul_pow, div_pow]  -- ⚠️ the double `mul_pow` chain
+      field_simp
+      nlinarith [h4n, Real.pi_pos, pow_pos hbR n, hnf,
+        pow_pos (by norm_num : (0:ℝ) < 4) n]  -- ⚠️ the final crunch
+    exact lt_of_le_of_lt hintub hfin
+
 
 /-- **Step 6.** For `a` fixed, `πⁿaⁿ/n!` becomes smaller than 1: the
 factorial eventually beats the exponential. -/
