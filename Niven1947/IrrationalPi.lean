@@ -3,11 +3,11 @@ Copyright (c) 2026 Cedric Lorand. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Cedric Lorand
 -/
-
+module
 import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.NumberTheory.Real.Irrational
+public import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Topology.Algebra.Order.Floor
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -73,29 +73,6 @@ def niven_f (a b : ℤ) (n : ℕ) (x : ℝ) : ℝ :=
 def niven_F (a b : ℤ) (n : ℕ) (x : ℝ) : ℝ :=
   ∑ k ∈ Finset.range (n + 1), (-1 : ℝ) ^ k * iteratedDeriv (2 * k) (niven_f a b n) x
 
-#check @Real.deriv_sin
-#check @Real.deriv_cos
-#check @differentiable_sin
-#check @differentiable_cos
-#check @intervalIntegral.integral_deriv_eq_sub
-#check @DifferentiableAt.sum
-#check @Finset.sum_range_succ'
-#check @Continuous.intervalIntegrable
-#check @HasDerivAt.differentiableAt
-
-
-#check @intervalIntegral.integral_mono_on
-#check @intervalIntegral.integral_const
-#check @intervalIntegral.integral_mono
-
-#check @intervalIntegral.integral_add_adjacent_intervals
-#check @Real.pi_lt_four
-#check @Real.sin_pos_of_pos_of_lt_pi
-
-#check @Real.sin_le_sin_of_le_of_le_pi_div_two
-#check @pow_le_pow_left₀
-#check @sq_nonneg
-#check @Real.cos_nonneg_of_mem_Icc
 
 /-- **4.1** `niven_f_eq_sum` — binomial expansion of `f` -/
 private theorem niven_f_eq_sum (a b : ℤ) (n : ℕ) (x : ℝ) :
@@ -633,13 +610,14 @@ theorem niven_integral_eq (a b : ℤ) (n : ℕ) :
 
 
 /-- **Step 5.** The integral is strictly positive and bounded by `(π a)^n / n!`. -/
-theorem niven_integral_bounds (a b : ℤ) (n : ℕ) (ha : 0 < a) (hb : 0 < b)
+theorem niven_integral_bounds (a b : ℤ) (n : ℕ) (hb : 0 < b)
 (hπ : (a : ℝ) = (b : ℝ) * Real.pi) (hn : 0 < n) :
 0 < ∫ x in (0 : ℝ)..Real.pi, niven_f a b n x * Real.sin x ∧
 ∫ x in (0 : ℝ)..Real.pi, niven_f a b n x * Real.sin x
 < (Real.pi * (a : ℝ)) ^ n / (n.factorial : ℝ) := by
   -- bridges and basic facts
-  have hfunf : niven_f a b n = fun x => x ^ n * ((a : ℝ) - (b : ℝ) * x) ^ n / (n.factorial : ℝ) := rfl
+  have hfunf : niven_f a b n = fun x =>
+       x ^ n * ((a : ℝ) - (b : ℝ) * x) ^ n / (n.factorial : ℝ) := rfl
   have hbR : (0:ℝ) < (b:ℝ) := by exact_mod_cast hb
   have hnf : (0:ℝ) < (n.factorial : ℝ) := by exact_mod_cast (Nat.factorial_pos n)
   have hsubf : ∀ x : ℝ, (a : ℝ) - (b : ℝ) * x = (b : ℝ) * (Real.pi - x) := by
@@ -649,10 +627,12 @@ theorem niven_integral_bounds (a b : ℤ) (n : ℕ) (ha : 0 < a) (hb : 0 < b)
   have hcont : Continuous (fun y => niven_f a b n y * Real.sin y) := by
     rw [hfunf]
     continuity
-  have hint : ∀ x y : ℝ, IntervalIntegrable (fun y => niven_f a b n y * Real.sin y)
+  have hint : ∀ x y : ℝ,
+      IntervalIntegrable (fun y => niven_f a b n y * Real.sin y)
       MeasureTheory.volume x y := fun x y => hcont.intervalIntegrable x y
-  have hconstI : ∀ (c : ℝ) (x y : ℝ), IntervalIntegrable (fun _ : ℝ => c) MeasureTheory.volume x y :=
-    fun c x y => continuous_const.intervalIntegrable x y
+  have hconstI : ∀ (c : ℝ) (x y : ℝ),
+    IntervalIntegrable (fun _ : ℝ => c) MeasureTheory.volume x y :=
+     fun c x y => continuous_const.intervalIntegrable x y
   -- pointwise nonnegativity riders on [0, π]
   have hsinnn : ∀ x ∈ Set.Icc (0 : ℝ) Real.pi, (0:ℝ) ≤ Real.sin x := by
     intro x hx
@@ -665,7 +645,7 @@ theorem niven_integral_bounds (a b : ℤ) (n : ℕ) (ha : 0 < a) (hb : 0 < b)
   have hfnn : ∀ x ∈ Set.Icc (0 : ℝ) Real.pi, (0:ℝ) ≤ niven_f a b n x := by
     intro x hx
     rw [hfunf]
-    simp
+    simp only []
     rw [hsubf x]
     have h1 : (0:ℝ) ≤ x ^ n := pow_nonneg hx.1 n
     have h2 : (0:ℝ) ≤ ((b:ℝ) * (Real.pi - x)) ^ n :=
@@ -838,7 +818,7 @@ theorem niven_integral_small (a : ℤ) :
   exact h1.2
 
 /-- **Niven's theorem (1947).** π is irrational. -/
-theorem niven_pi_irrational : Irrational Real.pi := by
+public theorem niven_pi_irrational : Irrational Real.pi := by
   by_contra h
   unfold Irrational at h
   push Not at h
@@ -862,7 +842,7 @@ theorem niven_pi_irrational : Irrational Real.pi := by
     push_cast
     field_simp
   obtain ⟨n, hnpos, hsmall⟩ := niven_integral_small a
-  have ⟨hintpos, hintub⟩ := niven_integral_bounds a b n ha hb hπ hnpos
+  have ⟨hintpos, hintub⟩ := niven_integral_bounds a b n hb hπ hnpos
   obtain ⟨m, hintint⟩ := niven_F_add_int a b n hπ
   rw [niven_integral_eq a b n] at hintpos hintub
   rw [hintint] at hintpos hintub
