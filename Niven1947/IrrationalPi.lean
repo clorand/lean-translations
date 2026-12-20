@@ -20,7 +20,6 @@ import Mathlib.Algebra.Order.Group.Unbundled.Basic
 
 
 /-!
-
 # Niven's 1947 proof that π is irrational
 
 A translation of Ivan Niven's one-page proof, "A simple proof that π is
@@ -33,29 +32,32 @@ Assume `π = a / b` with positive integers `a`, `b`, and follow the paper:
 3. `niven_integral_eq` — `∫₀^π f(x) sin x dx = F(π) + F(0)`
 4. `niven_F_add_int` — `F(π) + F(0)` is an integer.
    Step 4 is decomposed into parts, proved in this order:
-   - 4.1 `niven_f_eq_sum` — binomial expansion of `f` ✔
+   - 4.1 `niven_f_eq_sum` — binomial expansion of `f`
    - 4.2 `iteratedDeriv_pow_apply` — `k`-th derivative of a monomial
-     (the falling factorial, `m! / (m − k)!` as `C(m,k) · k!`) ✔
-   - 4.3 `iteratedDeriv_sum_apply` — iterated differentiation
-     distributes over the finite sum  ✔
-   - 4.4 `niven_iteratedDeriv_zero_is_int` — `f⁽ᵏ⁾(0)` is an integer ✔
-   - 4.5 `niven_iteratedDeriv_pi` — `f⁽ᵏ⁾(π)` is an integer ✔
-5. `niven_integral_bounds` — `0 < ∫₀^π f(x) sin x dx < πⁿ aⁿ / n!`
-6. `niven_integral_small` — for `a` fixed, `πⁿ aⁿ / n!` becomes smaller
-   than 1 for large `n` ✔
+     (the falling factorial, `m! / (m − k)!` as `C(m,k) · k!`)
+   - 4.3 `iteratedDeriv_sum_gen` — iterated differentiation
+     distributes over finite sums
+   - 4.4 `niven_iteratedDeriv_zero_is_int` — `f⁽ᵏ⁾(0)` is an integer
+   - 4.5 `niven_iteratedDeriv_pi` — `f⁽ᵏ⁾(π)` is an integer
+5. `niven_integral_bounds` — `0 < ∫₀^π f(x) sin x dx < (π a)ⁿ / n!`
+6. `niven_integral_small` — for `a` fixed, `(π a)ⁿ / n!` becomes smaller
+   than 1 for large `n`
 
 Together these contradict `π = a / b` for `n` large, since the integral is
-then a positive integer smaller than 1. The roadmap is stated as
-`sorry`-ed lemmas; `niven_pi_irrational` is the final theorem, already
-assembled from the steps.
+then a positive integer smaller than 1: `niven_pi_irrational` is the final
+theorem, assembled from the six steps above.
 
-## Status (updated Dec 18, 2026)
+## Main result
 
-- Steps 1, 2, 6: done (6 via `FloorSemiring.tendsto_pow_div_factorial_atTop`).
-- Step 4: parts 4.1 done, 4.2 in progress, 4.3 and 4b/4c to do.
-- Steps 3, 5: untouched.
-- `niven_pi_irrational`: assembled, rests on the remaining `sorry`s.
+`niven_pi_irrational` : `Irrational Real.pi`
+
+## Notes
+
+- Step 6 uses `FloorSemiring.tendsto_pow_div_factorial_atTop`.
+- All auxiliary lemmas are private to this module; only
+  `niven_pi_irrational` (and the intermediate steps 3, 5, 6) are exported.
 -/
+
 
 open Real
 
