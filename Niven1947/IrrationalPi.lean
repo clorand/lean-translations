@@ -809,10 +809,20 @@ theorem niven_integral_bounds (a b : ℤ) (n : ℕ) (ha : 0 < a) (hb : 0 < b)
      exact lt_of_lt_of_le Real.pi_lt_four h4
     have hfin : Real.pi * ((b:ℝ)^n * (Real.pi^2/4)^n / (n.factorial : ℝ))
         < (Real.pi * (a:ℝ))^n / (n.factorial : ℝ) := by
-      rw [hπ, mul_pow, mul_pow, div_pow]  -- ⚠️ the double `mul_pow` chain
-      field_simp
-      nlinarith [h4n, Real.pi_pos, pow_pos hbR n, hnf,
-        pow_pos (by norm_num : (0:ℝ) < 4) n]  -- ⚠️ the final crunch
+      have hb : (0:ℝ) < (b:ℝ)^n := pow_pos hbR n
+      have hP : (0:ℝ) < Real.pi^(2*n) := by positivity
+      have hQ : (0:ℝ) < (4:ℝ)^n := by positivity
+      have hR : (Real.pi * (a:ℝ))^n = (b:ℝ)^n * Real.pi^(2*n) := by
+        rw [hπ, mul_pow, mul_pow, ← Nat.mul_comm, pow_mul]
+        ring
+      have hL : Real.pi * ((b:ℝ)^n * (Real.pi^2/4)^n / (n.factorial : ℝ))
+          = (b:ℝ)^n * Real.pi^(2*n) * Real.pi / ((4:ℝ)^n * (n.factorial : ℝ)) := by
+        rw [div_pow, ← pow_mul]
+        field_simp
+      rw [hL, hR, div_lt_iff₀ (mul_pos hQ hnf), div_mul_eq_mul_div,
+        lt_div_iff₀ hnf, mul_assoc]
+      exact mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_right h4n hnf)
+        (mul_pos hb hP)
     exact lt_of_le_of_lt hintub hfin
 
 

@@ -1,0 +1,99 @@
+⚠ [5707/5711] Built Niven1947.IrrationalPi (171s)
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.Calculus.IteratedDeriv.Defs` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.NumberTheory.Real.Irrational` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Topology.Algebra.Order.Floor` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.Calculus.Deriv.Add` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.Calculus.Deriv.Comp` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.Calculus.Deriv.Mul` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.Calculus.Deriv.Pow` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.SpecialFunctions.Integrals.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.Real.Pi.Bounds` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Algebra.Order.Group.Unbundled.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+info: Niven1947/IrrationalPi.lean:76:0: Real.deriv_sin : deriv sin = cos
+info: Niven1947/IrrationalPi.lean:77:0: @Real.deriv_cos : ∀ {x : ℝ}, deriv cos x = -sin x
+info: Niven1947/IrrationalPi.lean:78:0: differentiable_sin : Differentiable ℝ sin
+info: Niven1947/IrrationalPi.lean:79:0: differentiable_cos : Differentiable ℝ cos
+info: Niven1947/IrrationalPi.lean:80:0: @intervalIntegral.integral_deriv_eq_sub : ∀ {E : Type u_1} [inst : NormedAddCommGroup E] [inst_1 : NormedSpace ℝ E]
+  {a b : ℝ} [CompleteSpace E] {f : ℝ → E},
+  (∀ x ∈ Set.uIcc a b, DifferentiableAt ℝ f x) →
+    IntervalIntegrable (deriv f) MeasureTheory.volume a b → ∫ (y : ℝ) in a..b, deriv f y = f b - f a
+info: Niven1947/IrrationalPi.lean:81:0: @DifferentiableAt.sum : ∀ {𝕜 : Type u_1} [inst : NontriviallyNormedField 𝕜] {E : Type u_2}
+  [inst_1 : NormedAddCommGroup E] [inst_2 : NormedSpace 𝕜 E] {F : Type u_3} [inst_3 : NormedAddCommGroup F]
+  [inst_4 : NormedSpace 𝕜 F] {x : E} {ι : Type u_4} {u : Finset ι} {A : ι → E → F},
+  (∀ i ∈ u, DifferentiableAt 𝕜 (A i) x) → DifferentiableAt 𝕜 (∑ i ∈ u, A i) x
+info: Niven1947/IrrationalPi.lean:82:0: @Finset.sum_range_succ' : ∀ {M : Type u_1} [inst : AddCommMonoid M] (f : ℕ → M) (n : ℕ),
+  ∑ k ∈ Finset.range (n + 1), f k = ∑ k ∈ Finset.range n, f (k + 1) + f 0
+info: Niven1947/IrrationalPi.lean:83:0: @Continuous.intervalIntegrable : ∀ {E : Type u_1} [inst : NormedAddCommGroup E] {μ : MeasureTheory.Measure ℝ}
+  [MeasureTheory.IsLocallyFiniteMeasure μ] {u : ℝ → E}, Continuous u → ∀ (a b : ℝ), IntervalIntegrable u μ a b
+info: Niven1947/IrrationalPi.lean:84:0: @HasDerivAt.differentiableAt : ∀ {𝕜 : Type u_1} [inst : NontriviallyNormedField 𝕜] {F : Type u_2}
+  [inst_1 : NormedAddCommGroup F] [inst_2 : NormedSpace 𝕜 F] {f : 𝕜 → F} {f' : F} {x : 𝕜},
+  HasDerivAt f f' x → DifferentiableAt 𝕜 f x
+info: Niven1947/IrrationalPi.lean:87:0: @intervalIntegral.integral_mono_on : ∀ {f g : ℝ → ℝ} {a b : ℝ} {μ : MeasureTheory.Measure ℝ},
+  a ≤ b →
+    IntervalIntegrable f μ a b →
+      IntervalIntegrable g μ a b →
+        (∀ x ∈ Set.Icc a b, f x ≤ g x) → ∫ (u : ℝ) in a..b, f u ∂μ ≤ ∫ (u : ℝ) in a..b, g u ∂μ
+info: Niven1947/IrrationalPi.lean:88:0: @intervalIntegral.integral_const : ∀ {E : Type u_1} [inst : NormedAddCommGroup E] [inst_1 : NormedSpace ℝ E] {a b : ℝ}
+  [CompleteSpace E] (c : E), ∫ (x : ℝ) in a..b, c = (b - a) • c
+info: Niven1947/IrrationalPi.lean:89:0: @intervalIntegral.integral_mono : ∀ {f g : ℝ → ℝ} {a b : ℝ} {μ : MeasureTheory.Measure ℝ},
+  a ≤ b →
+    IntervalIntegrable f μ a b →
+      IntervalIntegrable g μ a b → f ≤ g → ∫ (u : ℝ) in a..b, f u ∂μ ≤ ∫ (u : ℝ) in a..b, g u ∂μ
+info: Niven1947/IrrationalPi.lean:91:0: @intervalIntegral.integral_add_adjacent_intervals : ∀ {E : Type u_1} [inst : NormedAddCommGroup E]
+  [inst_1 : NormedSpace ℝ E] {a b c : ℝ} {f : ℝ → E} {μ : MeasureTheory.Measure ℝ},
+  IntervalIntegrable f μ a b →
+    IntervalIntegrable f μ b c → ∫ (x : ℝ) in a..b, f x ∂μ + ∫ (x : ℝ) in b..c, f x ∂μ = ∫ (x : ℝ) in a..c, f x ∂μ
+info: Niven1947/IrrationalPi.lean:92:0: pi_lt_four : π < 4
+info: Niven1947/IrrationalPi.lean:93:0: @sin_pos_of_pos_of_lt_pi : ∀ {x : ℝ}, 0 < x → x < π → 0 < sin x
+info: Niven1947/IrrationalPi.lean:95:0: @sin_le_sin_of_le_of_le_pi_div_two : ∀ {x y : ℝ}, -(π / 2) ≤ x → y ≤ π / 2 → x ≤ y → sin x ≤ sin y
+info: Niven1947/IrrationalPi.lean:96:0: @pow_le_pow_left₀ : ∀ {M₀ : Type u_1} [inst : MonoidWithZero M₀] [inst_1 : Preorder M₀] {a b : M₀} [PosMulMono M₀]
+  [MulPosMono M₀], 0 ≤ a → a ≤ b → ∀ (n : ℕ), a ^ n ≤ b ^ n
+info: Niven1947/IrrationalPi.lean:97:0: @sq_nonneg : ∀ {R : Type u_1} [inst : Semiring R] [inst_1 : LinearOrder R] [ExistsAddOfLE R] [PosMulMono R]
+  [AddLeftMono R] (a : R), 0 ≤ a ^ 2
+info: Niven1947/IrrationalPi.lean:98:0: @cos_nonneg_of_mem_Icc : ∀ {x : ℝ}, x ∈ Set.Icc (-(π / 2)) (π / 2) → 0 ≤ cos x
+warning: Niven1947/IrrationalPi.lean:636:49: Variable name `ha` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _ha
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+warning: Niven1947/IrrationalPi.lean:668:4: `simp` is a flexible tactic modifying `⊢`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: Niven1947/IrrationalPi.lean:669:4: `rw [hsubf x]`
+modifies the current goal, which was modified by the flexible tactic `simp` on line 668!
+warning: Niven1947/IrrationalPi.lean:668:4: `simp` is a flexible tactic modifying `⊢`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: Niven1947/IrrationalPi.lean:671:4: `have h2 : (0 : ℝ) ≤ ((b : ℝ) * (Real.pi - x)) ^ n := pow_nonneg (by nlinarith [Real.pi_pos, hbR, hx.2]) n`
+modifies the current goal, which was modified by the flexible tactic `simp` on line 668!
+warning: Niven1947/IrrationalPi.lean:668:4: `simp` is a flexible tactic modifying `⊢`. Try `simp?` and use the suggested `simp only [...]`. Alternatively, use `suffices` to explicitly state the simplified form.
+
+Note: This linter can be disabled with `set_option linter.flexible false`
+info: Niven1947/IrrationalPi.lean:673:4: `exact div_nonneg (mul_nonneg h1 h2) (by positivity)`
+modifies the current goal, which was modified by the flexible tactic `simp` on line 668!
+warning: Niven1947/IrrationalPi.lean:642:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+warning: Niven1947/IrrationalPi.lean:654:100: This line exceeds the 100 character limit, please shorten it!
+
+Note: This linter can be disabled with `set_option linter.style.longLine false`
+⚠ [5708/5711] Ran Niven1947.IrrationalPi:irArts
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.Calculus.IteratedDeriv.Defs` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.NumberTheory.Real.Irrational` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Topology.Algebra.Order.Floor` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.Calculus.Deriv.Add` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.Calculus.Deriv.Comp` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.Calculus.Deriv.Mul` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.Calculus.Deriv.Pow` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.SpecialFunctions.Integrals.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Analysis.Real.Pi.Bounds` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Niven1947/IrrationalPi.lean: imports `Mathlib.Algebra.Order.Group.Unbundled.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [5709/5711] Built Niven1947 (2.8s)
+Build completed successfully (5711 jobs).
